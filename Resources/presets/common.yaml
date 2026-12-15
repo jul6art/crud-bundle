@@ -6,6 +6,9 @@ abstract: true
 description: The bricks every mode shares
 options:
     route_prefix: /admin
+    # The project's reset of its test database (`::reset($entityManager)`), used by the generated tests when
+    # the class exists; SchemaTool lays the schema otherwise.
+    test_database: '{root}\Tests\Support\TestDatabase'
 
 bricks:
     repository:

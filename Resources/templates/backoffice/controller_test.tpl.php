@@ -1,4 +1,7 @@
 <?php
+$testDatabase = $paths->className((string) ($options['test_database'] ?? '{root}\\Tests\\Support\\TestDatabase'));
+// The project's own reset of the test database, when it has one: it knows its database better than SchemaTool.
+$testDatabase = class_exists($testDatabase) && method_exists($testDatabase, 'reset') ? $testDatabase : null;
 $path = $route['path'];
 $form = $entity->snake;
 $canBuild = $rows->canBuild($entity);
@@ -32,7 +35,7 @@ namespace <?= $namespace ?>;
     $user,
     $codes['fqcn'],
     'Doctrine\ORM\EntityManagerInterface',
-    'Doctrine\ORM\Tools\SchemaTool',
+    null === $testDatabase ? 'Doctrine\ORM\Tools\SchemaTool' : $testDatabase,
     'Jul6Art\AclBundle\Doctrine\DoctrinePermissionStore',
     'PHPUnit\Framework\Attributes\CoversNothing',
     'Symfony\Bundle\FrameworkBundle\KernelBrowser',
@@ -234,10 +237,16 @@ final class <?= $class_name ?> extends WebTestCase
         $client->disableReboot();
 
         $entityManager = self::getContainer()->get(EntityManagerInterface::class);
+<?php if (null !== $testDatabase): ?>
+        <?= substr($testDatabase, (int) strrpos('\\'.$testDatabase, '\\')) ?>::reset($entityManager);
+<?php else: ?>
         $schemaTool = new SchemaTool($entityManager);
         $metadata = $entityManager->getMetadataFactory()->getAllMetadata();
-        $schemaTool->dropSchema($metadata);
+        // dropDatabase(), not dropSchema(): on a persistent test database, dropSchema() leaves the tables
+        // it cannot match to the mapping, and createSchema() then fails on « table already exists ».
+        $schemaTool->dropDatabase();
         $schemaTool->createSchema($metadata);
+<?php endif; ?>
 
         $user = new User()
             ->setEmail(uniqid('crud', false).'@example.test')

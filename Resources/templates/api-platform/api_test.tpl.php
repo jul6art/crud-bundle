@@ -1,4 +1,7 @@
 <?php
+$testDatabase = $paths->className((string) ($options['test_database'] ?? '{root}\\Tests\\Support\\TestDatabase'));
+// The project's own reset of the test database, when it has one: it knows its database better than SchemaTool.
+$testDatabase = class_exists($testDatabase) && method_exists($testDatabase, 'reset') ? $testDatabase : null;
 $path = rtrim((string) $options['route_prefix'], '/').'/'.$entity->pluralSnake; // API Platform's own path segment
 $canBuild = $rows->canBuild($entity);
 $v = $classes->short('voter');
@@ -45,7 +48,7 @@ namespace <?= $namespace ?>;
 <?= $uses->of(
     'ApiPlatform\Metadata\IriConverterInterface',
     'Doctrine\ORM\EntityManagerInterface',
-    'Doctrine\ORM\Tools\SchemaTool',
+    null === $testDatabase ? 'Doctrine\ORM\Tools\SchemaTool' : $testDatabase,
     'Jul6Art\AuthBundle\Entity\User',
     'Jul6Art\AuthBundle\Factory\UserFactory',
     'PHPUnit\Framework\Attributes\CoversNothing',
@@ -164,10 +167,16 @@ final class <?= $class_name ?> extends WebTestCase
         $entityManager = self::getContainer()->get(EntityManagerInterface::class);
 
         if (!$keepSchema) {
+<?php if (null !== $testDatabase): ?>
+            <?= substr($testDatabase, (int) strrpos('\\'.$testDatabase, '\\')) ?>::reset($entityManager);
+<?php else: ?>
             $schemaTool = new SchemaTool($entityManager);
             $metadata = $entityManager->getMetadataFactory()->getAllMetadata();
-            $schemaTool->dropSchema($metadata);
+            // dropDatabase(), not dropSchema(): on a persistent test database, dropSchema() leaves the tables
+            // it cannot match to the mapping, and createSchema() then fails on « table already exists ».
+            $schemaTool->dropDatabase();
             $schemaTool->createSchema($metadata);
+<?php endif; ?>
         }
 
         $email = uniqid('crud', false).'@example.test';

@@ -9,6 +9,7 @@ use Jul6Art\CrudBundle\Command\MakeCrudCommand;
 use Jul6Art\CrudBundle\Generation\Planner;
 use Jul6Art\CrudBundle\Tests\Fixtures\Entity\Company;
 use Jul6Art\CrudBundle\Tests\Fixtures\Entity\Contact;
+use Jul6Art\CrudBundle\Tests\Fixtures\Support\TestDatabase;
 use Jul6Art\CrudBundle\Tests\Support\Sandbox;
 use PhpParser\ParserFactory;
 use PHPUnit\Framework\Attributes\CoversClass;
@@ -157,6 +158,44 @@ final class MakeCrudCommandTest extends AbstractFunctionalTestCase
 
         self::assertSame($before, $this->sandbox->read('fixtures/Entity/Contact.php'));
         self::assertStringContainsString('already exposed by API Platform', $tester->getDisplay());
+    }
+
+    /**
+     * cereezer: dropSchema() leaves the tables it cannot match on a persistent database, and the next
+     * createSchema() fails on « table already exists ».
+     */
+    public function testTheGeneratedTestsResetTheWholeDatabase(): void
+    {
+        foreach (['backoffice' => 'tests/Controller/Admin/ContactControllerTest.php', 'api-platform' => 'tests/Api/ContactApiTest.php', 'web' => 'tests/Controller/Admin/ContactControllerTest.php'] as $mode => $file) {
+            $this->sandbox->remove();
+            $this->sandbox = new Sandbox();
+            $tester = $this->command(['mode' => $mode]);
+            $tester->execute(['entity' => 'Contact'], ['interactive' => false]);
+
+            $test = $this->sandbox->read($file);
+            self::assertStringContainsString('$schemaTool->dropDatabase();', $test, $mode);
+            self::assertStringNotContainsString('->dropSchema(', $test, $mode);
+        }
+    }
+
+    /**
+     * cegeta, cereezer, devingame, devinthedocs: the project resets its test database its own way, one
+     * schema per process then only the tables filled. The generated tests call it rather than lay the
+     * schema again for every test.
+     */
+    public function testTheGeneratedTestsUseTheProjectsOwnReset(): void
+    {
+        foreach (['backoffice' => 'tests/Controller/Admin/ContactControllerTest.php', 'api-platform' => 'tests/Api/ContactApiTest.php', 'web' => 'tests/Controller/Admin/ContactControllerTest.php'] as $mode => $file) {
+            $this->sandbox->remove();
+            $this->sandbox = new Sandbox();
+            $tester = $this->command(['mode' => $mode, 'options' => ['test_database' => TestDatabase::class]]);
+            $tester->execute(['entity' => 'Contact'], ['interactive' => false]);
+
+            $test = $this->sandbox->read($file);
+            self::assertStringContainsString('TestDatabase::reset($entityManager);', $test, $mode);
+            self::assertStringContainsString('use '.TestDatabase::class.';', $test, $mode);
+            self::assertStringNotContainsString('SchemaTool', $test, $mode);
+        }
     }
 
     public function testAnUnknownBrickIsRefusedNamingTheBricks(): void

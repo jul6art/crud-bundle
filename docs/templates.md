@@ -91,7 +91,12 @@ brick is an option nobody asked for, with a signal otherwise.
 
 `crud.defaults` switches bricks on or off for every run of the project (`{manager: true}`), and
 `--with`, `--without`, `--only` for one run. `crud.options` lays options over the preset's for every
-run — the back office reads `permission_codes`, the class its codes are added to:
+run:
+
+| Option | Modes | Default | What it is |
+| --- | --- | --- | --- |
+| `test_database` | all | `{root}\Tests\Support\TestDatabase` | the project's reset of its test database: the generated tests call its `reset($entityManager)` when the class exists, and lay the schema through SchemaTool otherwise |
+| `permission_codes` | backoffice | `{root}\Security\PermissionCodes` | the class the new codes are added to |
 
 ```yaml
 when@dev:
