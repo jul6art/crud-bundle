@@ -69,7 +69,7 @@ final class MakeCrudCommand extends Command
         $this
             ->addArgument('entity', InputArgument::OPTIONAL, 'The entity: its short name (Contact) or its class')
             ->addOption('mode', null, InputOption::VALUE_REQUIRED, 'The preset: backoffice, api-platform, web, admin, api, or a preset of the project')
-            ->addOption('module', null, InputOption::VALUE_REQUIRED, 'The module (layout: modules), read from the entity\'s namespace when left out')
+            ->addOption('module', null, InputOption::VALUE_REQUIRED, "The module (layout: modules), read from the entity's namespace when left out")
             ->addOption('only', null, InputOption::VALUE_REQUIRED | InputOption::VALUE_IS_ARRAY, 'Only these bricks or groups (comma-separated allowed)')
             ->addOption('with', null, InputOption::VALUE_REQUIRED | InputOption::VALUE_IS_ARRAY, 'Switch on these optional bricks: manager, factory, export, mercure, audit…')
             ->addOption('without', null, InputOption::VALUE_REQUIRED | InputOption::VALUE_IS_ARRAY, 'Switch off these bricks or groups')
