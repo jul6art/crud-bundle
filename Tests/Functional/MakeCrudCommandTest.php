@@ -10,6 +10,7 @@ use Jul6Art\CrudBundle\Generation\Planner;
 use Jul6Art\CrudBundle\Tests\Fixtures\Account\Member;
 use Jul6Art\CrudBundle\Tests\Fixtures\Entity\Company;
 use Jul6Art\CrudBundle\Tests\Fixtures\Entity\Contact;
+use Jul6Art\CrudBundle\Tests\Fixtures\Support\Accounts;
 use Jul6Art\CrudBundle\Tests\Fixtures\Support\TestDatabase;
 use Jul6Art\CrudBundle\Tests\Support\Sandbox;
 use PhpParser\ParserFactory;
@@ -215,6 +216,27 @@ final class MakeCrudCommandTest extends AbstractFunctionalTestCase
             self::assertStringContainsString('signIn(User::ROLE_', $test, $mode);
             self::assertStringContainsString('use Jul6Art\\AuthBundle\\Factory\\UserFactory;', $test, $mode);
         }
+    }
+
+    /**
+     * devingame and devinthedocs: an account reaches a screen only with a second factor (and a confirmed
+     * e-mail), which their Accounts::ready() gives. The generated tests make their account ready the
+     * same way — last, after its tenant — and never call a ready() that does not take that account.
+     */
+    public function testTheAccountGoesThroughTheProjectsReadyHelper(): void
+    {
+        $tester = $this->command(['mode' => 'backoffice', 'tenant' => 'company', 'options' => ['user_class' => Member::class, 'account_ready' => Accounts::class]]);
+        self::assertSame(Command::SUCCESS, $tester->execute(['entity' => 'Contact'], ['interactive' => false]), $tester->getDisplay());
+
+        $test = $this->sandbox->read('tests/Controller/Admin/ContactControllerTest.php');
+        self::assertStringContainsString('use '.Accounts::class.';', $test);
+        self::assertMatchesRegularExpression('/setCompany\(\$this->tenant\(\)\);\n.*\n\s+Accounts::ready\(\$user\);/', $test, 'ready() comes last, after the tenant.');
+
+        $this->sandbox->remove();
+        $this->sandbox = new Sandbox();
+        $tester = $this->command(['mode' => 'web', 'options' => ['account_ready' => Accounts::class]]);
+        $tester->execute(['entity' => 'Contact'], ['interactive' => false]);
+        self::assertStringNotContainsString('Accounts::ready', $this->sandbox->read('tests/Controller/Admin/ContactControllerTest.php'), "auth-bundle's User is no Member: ready() would not take it.");
     }
 
     /**

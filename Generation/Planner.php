@@ -521,7 +521,10 @@ final readonly class Planner
             'display' => new TwigValues($this->naming),
             'models' => $this->models,
             'rows' => new RowBuilder($this->models),
-            'account' => new Account($paths->className(\is_string($context->options['user_class'] ?? null) ? $context->options['user_class'] : Account::AUTH_USER)),
+            'account' => new Account(
+                $paths->className(\is_string($context->options['user_class'] ?? null) ? $context->options['user_class'] : Account::AUTH_USER),
+                \is_string($context->options['account_ready'] ?? null) ? $paths->className($context->options['account_ready']) : null,
+            ),
             'bricks' => new BrickSet($context->enabled),
             'paths' => $paths,
             'targets' => $targets,

@@ -99,6 +99,7 @@ run:
 | `permission_codes` | backoffice | `{root}\Security\PermissionCodes` | the class the new codes are added to |
 | `role_defaults` | backoffice | `{option.permission_codes.namespace}\DefaultRolePermissions` | the table of roles the role snippet is shown for |
 | `user_class` | all | `Jul6Art\AuthBundle\Entity\User`; backoffice: `{root}\Entity\User` | the account the generated tests sign in with: auth-bundle's through its UserFactory, any other class with the setters it has |
+| `account_ready` | all | `{root}\Tests\Support\Accounts` | what makes an account ready to reach a screen (a second factor, a confirmed e-mail): the generated tests call its static `ready($account)` last, when it takes that account alone |
 
 ```yaml
 when@dev:
@@ -155,7 +156,7 @@ What a template receives
 | `$samples` | invented values as PHP code: `drawn($field, $label)` for fixtures (`$random`, `$i`), `fixed()`, `submitted()` (a form), `json()` (an API body) |
 | `$display` | how a field reads in Twig: `value($field, 'row', 'domain')`, `shown($fields, $identifier)` |
 | `$rows` | test helpers that build a row: `canBuild($entity)`, `methods($entity)`, `classes($entity)`, `tenantModel($entity)` |
-| `$account` | the account the tests sign in with (`user_class`): `class`, `short`, `factory()`, `role('admin')` (`User::ROLE_ADMIN` or `'ROLE_ADMIN'`), `tenantSetter($entity, $canBuild)`, `create('$user', $email, $roles, $tenantSetter)` |
+| `$account` | the account the tests sign in with (`user_class`): `class`, `short`, `factory()`, `role('admin')` (`User::ROLE_ADMIN` or `'ROLE_ADMIN'`), `ready` (the class of `account_ready`, or null), `tenantSetter($entity, $canBuild)`, `create('$user', $email, $roles, $tenantSetter)` |
 | `$models` | other entities' models: `$models->of(Company::class)` |
 | `$mode`, `$module`, `$root`, `$locale`, `$locales`, `$target` | the preset's name, the module, the root namespace, the locale of a per-locale file, every locale, the path written |
 

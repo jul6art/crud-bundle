@@ -12,6 +12,9 @@ options:
     # The account the generated tests sign in with: auth-bundle's, built through its UserFactory; any
     # other class is built with the setters it has.
     user_class: 'Jul6Art\AuthBundle\Entity\User'
+    # What makes an account ready to reach a screen (a second factor, a confirmed e-mail): the generated
+    # tests call its static ready($account) when the class has one that fits.
+    account_ready: '{root}\Tests\Support\Accounts'
 
 bricks:
     repository:

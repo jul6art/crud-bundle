@@ -16,6 +16,7 @@ namespace <?= $namespace ?>;
     null === $testDatabase ? 'Doctrine\ORM\Tools\SchemaTool' : $testDatabase,
     $account->class,
     $account->factory(),
+    $account->ready,
     'PHPUnit\Framework\Attributes\CoversNothing',
     'Symfony\Bundle\FrameworkBundle\KernelBrowser',
     'Symfony\Bundle\FrameworkBundle\Test\WebTestCase',

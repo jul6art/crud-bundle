@@ -33,6 +33,7 @@ namespace <?= $namespace ?>;
 <?= $uses->of(
     $account->class,
     $account->factory(),
+    $account->ready,
     $codes['fqcn'],
     'Doctrine\ORM\EntityManagerInterface',
     null === $testDatabase ? 'Doctrine\ORM\Tools\SchemaTool' : $testDatabase,
