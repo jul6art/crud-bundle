@@ -29,7 +29,7 @@ $searchable = json_encode(array_map(static fn ($field): string => $field->name, 
                 <i class="fa-solid fa-file-csv"></i> {{ '<?= $d ?>.list.export'|trans }}
             </a>
 <?php endif; ?>
-            {% if is_granted(constant('<?= str_replace('\\', '\\\\', $root) ?>\\Security\\PermissionCodes::<?= $entity->upper ?>_CREATE')) %}
+            {% if is_granted(constant('<?= $codes['twig'] ?>::<?= $entity->upper ?>_CREATE')) %}
                 <a href="{{ path('<?= $r ?>_new') }}" class="btn-primary">
                     <i class="fa-solid fa-plus"></i> {{ '<?= $d ?>.list.create'|trans }}
                 </a>

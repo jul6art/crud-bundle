@@ -32,7 +32,7 @@ final readonly class TwigValues
             'datetime' => $path.' ? '.$path."|date('d/m/Y H:i') : null",
             'time' => $path.' ? '.$path."|date('H:i') : null",
             'boolean' => '('.$path." ? '".$domain.".choice.yes' : '".$domain.".choice.no')|trans",
-            'enum' => $path." ? ('".$domain.'.'.$snake.".' ~ ".$path.'.value)|trans : null',
+            'enum' => $path." ? ('".$domain.'.enum.'.$snake.".' ~ ".$path.'.value)|trans : null',
             'money' => $path.' is not null ? ('.$path." / 100)|format_money('EUR') : null",
             'relation' => $path.' ? '.$path.'.'.$field->targetDisplay().' : null',
             'collection' => $path.'|map(item => item.'.$field->targetDisplay().")|join(', ')",

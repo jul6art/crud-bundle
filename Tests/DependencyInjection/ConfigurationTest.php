@@ -30,6 +30,7 @@ final class ConfigurationTest extends TestCase
         'locales' => [],
         'templates_dir' => 'crud/templates',
         'fix_style' => true,
+        'options' => [],
         'defaults' => [],
         'presets' => [],
     ];

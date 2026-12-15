@@ -90,7 +90,16 @@ brick is neither generated in this run nor already written is left out — quiet
 brick is an option nobody asked for, with a signal otherwise.
 
 `crud.defaults` switches bricks on or off for every run of the project (`{manager: true}`), and
-`--with`, `--without`, `--only` for one run.
+`--with`, `--without`, `--only` for one run. `crud.options` lays options over the preset's for every
+run — the back office reads `permission_codes`, the class its codes are added to:
+
+```yaml
+when@dev:
+    crud:
+        mode: backoffice
+        options:
+            permission_codes: 'App\Core\Security\PermissionCodes'
+```
 
 Path placeholders
 -----------------
@@ -108,6 +117,7 @@ Path placeholders
 | `{route_prefix}` | `/admin`, or `--route-prefix` |
 | `{locale}` | each locale in turn: the brick writes one file per locale |
 | `{root}` | the root namespace (`App`), in class names |
+| `{option.NAME}` | an option of the preset, itself made concrete: `{option.permission_codes}` |
 
 A PHP target needs no namespace: it follows from the path through the PSR-4 roots of the project's
 `composer.json` (`autoload` and `autoload-dev`). A PHP target outside every root is refused — a
@@ -126,6 +136,7 @@ What a template receives
 | `$bricks` | the bricks of this run: `$bricks->has('export')` |
 | `$targets` | where every brick of the preset writes: `$targets['screen_index']` |
 | `$options` | `route_prefix`, `tenant`, `autocomplete` and the preset's options |
+| `$codes` | the class of the permission codes: `['fqcn' => …, 'short' => …, 'twig' => …]` (`twig`: backslashes doubled, for `constant()`) |
 | `$route` | `['path' => '/admin/deal-stages', 'name' => 'admin_deal_stage']` |
 | `$str` | naming: `asClassName()`, `asCamelCase()`, `asSnakeCase()`, `asKebabCase()`, `asConstant()`, `pluralize()`, `singularize()`, `asHumanWords()` |
 | `$samples` | invented values as PHP code: `drawn($field, $label)` for fixtures (`$random`, `$i`), `fixed()`, `submitted()` (a form), `json()` (an API body) |
@@ -151,7 +162,11 @@ have been added.
 | `snippet` | `template`, `label` | renders the template and shows it to paste, under `label` |
 
 `class` is `entity`, `brick:<name>` (the class a brick writes, in this run or before), or a class
-name pattern such as `{root}\Security\PermissionCodes`. Names and values take the path placeholders.
+name pattern such as `{option.permission_codes}`. Names and values take the path placeholders.
+
+An `attribute` addition marked `unless_resource: true` is left out when API Platform already exposes
+the class, by whatever means: the `#[ApiResource]` of the back office and API Platform modes are, so
+that an entity exposed another way is never published twice.
 
 Tools
 -----

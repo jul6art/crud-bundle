@@ -9,6 +9,7 @@ use Doctrine\ORM\Mapping\AssociationMapping;
 use Doctrine\ORM\Mapping\ClassMetadata;
 use Doctrine\ORM\Mapping\FieldMapping;
 use Doctrine\ORM\Mapping\ManyToManyOwningSideMapping;
+use Doctrine\ORM\Mapping\MappedSuperclass;
 use Doctrine\ORM\Mapping\ToOneOwningSideMapping;
 use Doctrine\Persistence\ManagerRegistry;
 use Jul6Art\CrudBundle\Exception\CrudException;
@@ -78,10 +79,33 @@ final readonly class EntityReader
         }
 
         if ([] === $matches) {
+            $this->refuseWhatIsNoEntity($name);
+
             throw new CrudException(\sprintf('No mapped entity is named "%s". If its class has just been written, run "composer dump-autoload": an authoritative class map only loads the classes it lists.', $name));
         }
 
         throw new CrudException(\sprintf('"%s" names several entities (%s): give the full class name.', $name, implode(', ', $matches)));
+    }
+
+    /**
+     * A class that exists and is no entity says so, rather than looking like a typo: a mapped
+     * superclass (its fields are mapped on the entities extending it), an abstract class.
+     */
+    private function refuseWhatIsNoEntity(string $name): void
+    {
+        if (!class_exists($name)) {
+            return;
+        }
+
+        $class = new \ReflectionClass($name);
+
+        if ([] !== $class->getAttributes(MappedSuperclass::class)) {
+            throw new CrudException(\sprintf('"%s" is a mapped superclass: its fields are mapped on the entities extending it, and a CRUD is generated for one of them.', $name));
+        }
+
+        if ($class->isAbstract()) {
+            throw new CrudException(\sprintf('"%s" is abstract: a CRUD is generated for a concrete entity.', $name));
+        }
     }
 
     /**

@@ -17,7 +17,7 @@ namespace <?= $namespace ?>;
     $classes->fqcn('datatable'),
     $classes->fqcn('form'),
     $classes->fqcn('repository'),
-    $root.'\\Security\\PermissionCodes',
+    $codes['fqcn'],
     $voter ? $classes->fqcn('voter') : null,
     $factory ? $classes->fqcn('factory') : null,
     $bricks->has('export') ? $classes->fqcn('export') : null,
@@ -55,7 +55,7 @@ final class <?= $class_name ?> extends AbstractController
     }
 
     #[Route('', name: 'index', methods: ['GET'])]
-    #[IsGranted(PermissionCodes::<?= $entity->upper ?>_READ)]
+    #[IsGranted(<?= $codes['short'] ?>::<?= $entity->upper ?>_READ)]
     public function index(#[CurrentUser] AclUserInterface $actor): Response
     {
         return $this->render('<?= $view('screen_index') ?>', [
@@ -71,7 +71,7 @@ final class <?= $class_name ?> extends AbstractController
      * reading by another path, so it takes the code of the list.
      */
     #[Route('/export.csv', name: 'export', methods: ['GET'])]
-    #[IsGranted(PermissionCodes::<?= $entity->upper ?>_READ)]
+    #[IsGranted(<?= $codes['short'] ?>::<?= $entity->upper ?>_READ)]
     public function export(<?= $classes->short('export') ?> $exporter, TabularResponseFactory $responses, CsvWriter $writer): Response
     {
         return $responses->stream($writer, <?= $classes->short('export') ?>::HEADER, $exporter->rows(), '<?= $entity->pluralSnake ?>');
@@ -79,7 +79,7 @@ final class <?= $class_name ?> extends AbstractController
 <?php endif; ?>
 
     #[Route('/new', name: 'new', methods: ['GET', 'POST'])]
-    #[IsGranted(PermissionCodes::<?= $entity->upper ?>_CREATE)]
+    #[IsGranted(<?= $codes['short'] ?>::<?= $entity->upper ?>_CREATE)]
     public function new(Request $request<?= null !== $tenant ? ', #[CurrentUser] AclUserInterface $actor' : '' ?>): Response
     {
         $<?= $entity->var ?> = <?= $factory ? $classes->short('factory').'::create()' : 'new '.$entity->short.'()' ?>;
@@ -103,7 +103,7 @@ final class <?= $class_name ?> extends AbstractController
     }
 
     #[Route('/{id}', name: 'show', requirements: ['id' => '\d+'], methods: ['GET'])]
-    #[IsGranted(PermissionCodes::<?= $entity->upper ?>_READ)]
+    #[IsGranted(<?= $codes['short'] ?>::<?= $entity->upper ?>_READ)]
 <?php if ($voter): ?>
     #[IsGranted(<?= $classes->short('voter') ?>::VIEW, subject: '<?= $entity->var ?>')]
 <?php endif; ?>
@@ -113,7 +113,7 @@ final class <?= $class_name ?> extends AbstractController
     }
 
     #[Route('/{id}/edit', name: 'edit', requirements: ['id' => '\d+'], methods: ['GET', 'POST'])]
-    #[IsGranted(PermissionCodes::<?= $entity->upper ?>_UPDATE)]
+    #[IsGranted(<?= $codes['short'] ?>::<?= $entity->upper ?>_UPDATE)]
 <?php if ($voter): ?>
     #[IsGranted(<?= $classes->short('voter') ?>::EDIT, subject: '<?= $entity->var ?>')]
 <?php endif; ?>
@@ -133,7 +133,7 @@ final class <?= $class_name ?> extends AbstractController
     }
 
     #[Route('/{id}/delete', name: 'delete', requirements: ['id' => '\d+'], methods: ['POST'])]
-    #[IsGranted(PermissionCodes::<?= $entity->upper ?>_DELETE)]
+    #[IsGranted(<?= $codes['short'] ?>::<?= $entity->upper ?>_DELETE)]
 <?php if ($voter): ?>
     #[IsGranted(<?= $classes->short('voter') ?>::DELETE, subject: '<?= $entity->var ?>')]
 <?php endif; ?>
@@ -162,10 +162,10 @@ final class <?= $class_name ?> extends AbstractController
      * flush below is what writes.
      */
     #[Route('/bulk-delete', name: 'bulk_delete', methods: ['POST'])]
-    #[IsGranted(PermissionCodes::<?= $entity->upper ?>_DELETE)]
+    #[IsGranted(<?= $codes['short'] ?>::<?= $entity->upper ?>_DELETE)]
     public function bulkDelete(Request $request, BulkActionRunner $runner): RedirectResponse
     {
-        $runner->run($request, <?= $entity->short ?>::class, PermissionCodes::<?= $entity->upper ?>_DELETE, function (<?= $entity->short ?> $<?= $entity->var ?>): void {
+        $runner->run($request, <?= $entity->short ?>::class, <?= $codes['short'] ?>::<?= $entity->upper ?>_DELETE, function (<?= $entity->short ?> $<?= $entity->var ?>): void {
 <?php if ($entity->isSoftDeletable()): ?>
             $this->remove($<?= $entity->var ?>);
 <?php else: ?>

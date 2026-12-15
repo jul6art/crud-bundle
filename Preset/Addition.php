@@ -25,15 +25,17 @@ final readonly class Addition
     public const array KINDS = ['constant', 'attribute', 'trait', 'interface', 'yaml', 'snippet'];
 
     /**
-     * @param string                $kind      one of {@see KINDS}
-     * @param string|null           $class     the class edited: `entity`, `brick:<name>`, or a class
-     *                                         name pattern such as `{root}\Security\PermissionCodes`
-     * @param array<string, string> $constants for `constant`: name pattern => value pattern
-     * @param string|null           $template  for `attribute`, `yaml` and `snippet`
-     * @param list<string>          $uses      for `attribute`: the classes its code names
-     * @param string|null           $name      for `trait` and `interface`: the class name pattern
-     * @param string|null           $file      for `yaml`: the path pattern of the file, `{locale}` allowed
-     * @param string|null           $label     for `snippet`: where it goes, for the person pasting it
+     * @param string                $kind           one of {@see KINDS}
+     * @param string|null           $class          the class edited: `entity`, `brick:<name>`, or a class
+     *                                              name pattern such as `{root}\Security\PermissionCodes`
+     * @param array<string, string> $constants      for `constant`: name pattern => value pattern
+     * @param string|null           $template       for `attribute`, `yaml` and `snippet`
+     * @param list<string>          $uses           for `attribute`: the classes its code names
+     * @param string|null           $name           for `trait` and `interface`: the class name pattern
+     * @param string|null           $file           for `yaml`: the path pattern of the file, `{locale}` allowed
+     * @param string|null           $label          for `snippet`: where it goes, for the person pasting it
+     * @param bool                  $unlessResource for `attribute`: left out when API Platform already
+     *                                              exposes the class, by whatever means
      */
     public function __construct(
         public string $kind,
@@ -44,6 +46,7 @@ final readonly class Addition
         public ?string $name = null,
         public ?string $file = null,
         public ?string $label = null,
+        public bool $unlessResource = false,
     ) {
         $missing = match ($kind) {
             'constant' => null === $class || [] === $constants ? 'class and constants' : null,
@@ -79,6 +82,7 @@ final readonly class Addition
             $string('name'),
             $string('file'),
             $string('label'),
+            (bool) ($definition['unless_resource'] ?? false),
         );
     }
 }

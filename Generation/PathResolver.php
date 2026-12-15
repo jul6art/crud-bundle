@@ -31,7 +31,7 @@ final class PathResolver
         $entity = $this->context->entity;
         $module = $this->context->module;
 
-        return [
+        $placeholders = [
             '{root}' => $this->context->rootNamespace,
             '{Entity}' => $entity->short,
             '{entity}' => $entity->var,
@@ -48,6 +48,15 @@ final class PathResolver
             '{route_prefix}' => rtrim($this->context->option('route_prefix'), '/'),
             '{locale}' => $locale ?? '',
         ];
+
+        // Every scalar option of the preset, `{option.permission_codes}`, itself made concrete.
+        foreach ($this->context->options as $name => $value) {
+            if (\is_scalar($value)) {
+                $placeholders['{option.'.$name.'}'] = strtr((string) $value, $placeholders);
+            }
+        }
+
+        return $placeholders;
     }
 
     /**

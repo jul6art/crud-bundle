@@ -30,7 +30,7 @@ namespace <?= $namespace ?>;
 
 <?= $uses->of(
     $user,
-    $root.'\\Security\\PermissionCodes',
+    $codes['fqcn'],
     'Doctrine\ORM\EntityManagerInterface',
     'Doctrine\ORM\Tools\SchemaTool',
     'Jul6Art\AclBundle\Doctrine\DoctrinePermissionStore',
@@ -68,7 +68,7 @@ final class <?= $class_name ?> extends WebTestCase
 
     public function testTheListOpensWithTheReadCode(): void
     {
-        $client = $this->signIn([PermissionCodes::<?= $entity->upper ?>_READ]);
+        $client = $this->signIn([<?= $codes['short'] ?>::<?= $entity->upper ?>_READ]);
         $crawler = $client->request('GET', '<?= $path ?>');
 
         self::assertResponseIsSuccessful();
@@ -85,7 +85,7 @@ final class <?= $class_name ?> extends WebTestCase
 
     public function testTheCollectionOpensWithTheReadCode(): void
     {
-        $client = $this->signIn([PermissionCodes::<?= $entity->upper ?>_READ]);
+        $client = $this->signIn([<?= $codes['short'] ?>::<?= $entity->upper ?>_READ]);
         $client->request('GET', '/api/<?= $entity->pluralSnake ?>', server: ['HTTP_ACCEPT' => 'application/ld+json']);
 
         self::assertResponseIsSuccessful();
@@ -93,7 +93,7 @@ final class <?= $class_name ?> extends WebTestCase
 
     public function testTheCreationIsClosedWithoutTheCreateCode(): void
     {
-        $client = $this->signIn([PermissionCodes::<?= $entity->upper ?>_READ]);
+        $client = $this->signIn([<?= $codes['short'] ?>::<?= $entity->upper ?>_READ]);
         $client->request('GET', '<?= $path ?>/new');
 
         self::assertResponseStatusCodeSame(403);
@@ -102,7 +102,7 @@ final class <?= $class_name ?> extends WebTestCase
 
     public function testACreationIsSaved(): void
     {
-        $client = $this->signIn([PermissionCodes::<?= $entity->upper ?>_READ, PermissionCodes::<?= $entity->upper ?>_CREATE]);
+        $client = $this->signIn([<?= $codes['short'] ?>::<?= $entity->upper ?>_READ, <?= $codes['short'] ?>::<?= $entity->upper ?>_CREATE]);
 <?php foreach ($submittable as $field): if ($field->isRelation() && $field->isRequired()): ?>
         $<?= $field->name ?> = $this->create<?= $field->targetShort() ?>(7);
 <?php endif; endforeach; ?>
@@ -135,7 +135,7 @@ final class <?= $class_name ?> extends WebTestCase
 
     public function testABlankRequiredFieldIsRefusedAndSaysWhy(): void
     {
-        $client = $this->signIn([PermissionCodes::<?= $entity->upper ?>_READ, PermissionCodes::<?= $entity->upper ?>_CREATE]);
+        $client = $this->signIn([<?= $codes['short'] ?>::<?= $entity->upper ?>_READ, <?= $codes['short'] ?>::<?= $entity->upper ?>_CREATE]);
 <?php foreach ($submittable as $field): if ($field->isRelation() && $field->isRequired()): ?>
         $<?= $field->name ?> = $this->create<?= $field->targetShort() ?>(7);
 <?php endif; endforeach; ?>
@@ -163,7 +163,7 @@ final class <?= $class_name ?> extends WebTestCase
 
     public function testTheRecordOpensWithTheReadCode(): void
     {
-        $client = $this->signIn([PermissionCodes::<?= $entity->upper ?>_READ]);
+        $client = $this->signIn([<?= $codes['short'] ?>::<?= $entity->upper ?>_READ]);
         $client->request('GET', '<?= $path ?>/'.$this->create<?= $entity->short ?>()->get<?= ucfirst($entity->identifier) ?>());
 
         self::assertResponseIsSuccessful();
@@ -172,7 +172,7 @@ final class <?= $class_name ?> extends WebTestCase
 
     public function testAnEditionIsSaved(): void
     {
-        $client = $this->signIn([PermissionCodes::<?= $entity->upper ?>_READ, PermissionCodes::<?= $entity->upper ?>_UPDATE]);
+        $client = $this->signIn([<?= $codes['short'] ?>::<?= $entity->upper ?>_READ, <?= $codes['short'] ?>::<?= $entity->upper ?>_UPDATE]);
         $<?= $entity->var ?> = $this->create<?= $entity->short ?>();
         $id = $<?= $entity->var ?>->get<?= ucfirst($entity->identifier) ?>();
 
@@ -192,7 +192,7 @@ final class <?= $class_name ?> extends WebTestCase
 
     public function testADeletionNeedsItsToken(): void
     {
-        $client = $this->signIn([PermissionCodes::<?= $entity->upper ?>_READ, PermissionCodes::<?= $entity->upper ?>_DELETE]);
+        $client = $this->signIn([<?= $codes['short'] ?>::<?= $entity->upper ?>_READ, <?= $codes['short'] ?>::<?= $entity->upper ?>_DELETE]);
         $id = $this->create<?= $entity->short ?>()->get<?= ucfirst($entity->identifier) ?>();
 
         $client->request('POST', '<?= $path ?>/'.$id.'/delete', ['_token' => 'forged']);
@@ -207,7 +207,7 @@ final class <?= $class_name ?> extends WebTestCase
 
     public function testTheBulkDeletionDeletesTheSelection(): void
     {
-        $client = $this->signIn([PermissionCodes::<?= $entity->upper ?>_READ, PermissionCodes::<?= $entity->upper ?>_DELETE]);
+        $client = $this->signIn([<?= $codes['short'] ?>::<?= $entity->upper ?>_READ, <?= $codes['short'] ?>::<?= $entity->upper ?>_DELETE]);
         $first = $this->create<?= $entity->short ?>(1)->get<?= ucfirst($entity->identifier) ?>();
         $second = $this->create<?= $entity->short ?>(2)->get<?= ucfirst($entity->identifier) ?>();
 

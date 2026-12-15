@@ -49,6 +49,7 @@ class CrudExtension extends Extension
             '$projectDir' => '%kernel.project_dir%',
             '$enabledLocales' => '%kernel.enabled_locales%',
             '$defaultLocale' => '%kernel.default_locale%',
+            '$resources' => new Reference('api_platform.metadata.resource.metadata_collection_factory', ContainerInterface::IGNORE_ON_INVALID_REFERENCE),
         ];
 
         $container->setDefinition(MakeCrudCommand::class, new Definition(MakeCrudCommand::class))

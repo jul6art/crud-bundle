@@ -14,6 +14,7 @@ bricks:
             - kind: attribute
               class: entity
               template: api-platform/api_resource.tpl.php
+              unless_resource: true
 
     serializer:
         group: api

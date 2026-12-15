@@ -16,6 +16,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bridge\Twig\Extension\TranslationExtension;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Tester\CommandTester;
+use Symfony\Component\Filesystem\Filesystem;
 use Twig\Environment;
 use Twig\Loader\ArrayLoader;
 use Twig\TwigFilter;
@@ -116,6 +117,48 @@ final class MakeCrudCommandTest extends AbstractFunctionalTestCase
         self::assertStringContainsString('Snippet to paste', $tester->getDisplay(), 'The role defaults are a policy: shown, not written.');
     }
 
+    /**
+     * superp keeps its catalogue in App\Core\Security: a project names it once, in `crud.options`.
+     */
+    public function testThePermissionCodesLiveWhereTheProjectKeepsThem(): void
+    {
+        new Filesystem()->dumpFile($this->sandbox->dir.'/src/Access/Codes.php', "<?php\n\nnamespace App\\Access;\n\nfinal class Codes\n{\n}\n");
+        $tester = $this->command(['mode' => 'backoffice', 'options' => ['permission_codes' => '{root}\\Access\\Codes']]);
+
+        self::assertSame(Command::SUCCESS, $tester->execute(['entity' => 'Contact'], ['interactive' => false]), $tester->getDisplay());
+
+        self::assertStringContainsString("public const string CONTACT_READ = 'contact:read';", $this->sandbox->read('src/Access/Codes.php'));
+        $controller = $this->sandbox->read('src/Controller/Admin/ContactController.php');
+        self::assertStringContainsString('use App\Access\Codes;', $controller);
+        self::assertStringContainsString('#[IsGranted(Codes::CONTACT_READ)]', $controller);
+        self::assertStringNotContainsString('PermissionCodes', $controller);
+        self::assertStringContainsString("constant('App\\\\Access\\\\Codes::CONTACT_CREATE')", $this->sandbox->read('templates/admin/contact/index.html.twig'));
+    }
+
+    /**
+     * superp exposes its entities its own way: a second #[ApiResource] would publish the same
+     * paths twice. API Platform's metadata decides, not the class's attributes alone.
+     */
+    public function testAnEntityAlreadyExposedByApiPlatformIsLeftAsItIs(): void
+    {
+        $metadata = new class {
+            /**
+             * @return list<string>
+             */
+            public function create(string $class): array
+            {
+                return str_ends_with($class, '\\Contact') ? ['the resource'] : [];
+            }
+        };
+        $before = $this->sandbox->read('fixtures/Entity/Contact.php');
+        $tester = $this->command(['mode' => 'backoffice'], resources: $metadata);
+
+        self::assertSame(Command::SUCCESS, $tester->execute(['entity' => 'Contact'], ['interactive' => false]), $tester->getDisplay());
+
+        self::assertSame($before, $this->sandbox->read('fixtures/Entity/Contact.php'));
+        self::assertStringContainsString('already exposed by API Platform', $tester->getDisplay());
+    }
+
     public function testAnUnknownBrickIsRefusedNamingTheBricks(): void
     {
         $tester = $this->command(['mode' => 'web']);
@@ -136,7 +179,7 @@ final class MakeCrudCommandTest extends AbstractFunctionalTestCase
     /**
      * @param array<string, mixed> $config
      */
-    private function command(array $config, ?string $group = null): CommandTester
+    private function command(array $config, ?string $group = null, ?object $resources = null): CommandTester
     {
         $container = $this->boot(withOrm: true);
         $registry = $container->get('doctrine');
@@ -150,6 +193,7 @@ final class MakeCrudCommandTest extends AbstractFunctionalTestCase
             ['fr', 'en'],
             'fr',
             $group,
+            $resources,
         ));
     }
 

@@ -29,6 +29,7 @@ final readonly class Planner
         private Naming $naming = new Naming(),
         private YamlAppender $yaml = new YamlAppender(),
         private ModelCatalog $models = new ModelCatalog(),
+        private ResourceProbe $resources = new ResourceProbe(),
     ) {
     }
 
@@ -220,6 +221,12 @@ final readonly class Planner
             return;
         }
 
+        if ($addition->unlessResource && $this->resources->isResource($this->targetClass($context, $paths, $classes, (string) $addition->class))) {
+            $plan->add(new PlanEntry(PlanEntry::SIGNAL, $path, $brick->name, detail: 'already exposed by API Platform: left as it is — check the route and the filters the screens expect'));
+
+            return;
+        }
+
         $current = $this->current($plan, $context, $path) ?? '';
         $editor = new ClassEditor($current);
 
@@ -298,6 +305,19 @@ final readonly class Planner
         $file = $context->projectDir.'/'.$path;
 
         return is_file($file) ? (string) file_get_contents($file) : null;
+    }
+
+    private function targetClass(Context $context, PathResolver $paths, ClassMap $classes, string $target): string
+    {
+        if ('entity' === $target) {
+            return $context->entity->class;
+        }
+
+        if (str_starts_with($target, 'brick:')) {
+            return $classes->has(substr($target, 6)) ? $classes->fqcn(substr($target, 6)) : '';
+        }
+
+        return $paths->className($target);
     }
 
     private function classFile(Plan $plan, Context $context, PathResolver $paths, ClassMap $classes, string $target): ?string
@@ -424,6 +444,24 @@ final readonly class Planner
         ];
     }
 
+    /**
+     * The class of the permission codes — `$codes` in a template: `fqcn`, `short`, and `twig` (the
+     * class name with its backslashes doubled, for `constant()`). The `permission_codes` option of
+     * the preset, which a project overrides in its configuration (`crud.options`).
+     *
+     * @return array{fqcn: string, short: string, twig: string}
+     */
+    private function codes(Context $context, PathResolver $paths): array
+    {
+        $class = $paths->className($context->option('permission_codes', '{root}\\Security\\PermissionCodes'));
+
+        return [
+            'fqcn' => $class,
+            'short' => substr($class, (int) strrpos('\\'.$class, '\\')),
+            'twig' => str_replace('\\', '\\\\', $class),
+        ];
+    }
+
     private function render(Context $context, PathResolver $paths, ClassMap $classes, string $template, string $path, ?string $locale): string
     {
         $namespace = '';
@@ -461,6 +499,7 @@ final readonly class Planner
             'paths' => $paths,
             'targets' => $targets,
             'route' => $this->route($context),
+            'codes' => $this->codes($context, $paths),
             'namespace' => $namespace,
             'class_name' => $className,
             'locale' => $locale,

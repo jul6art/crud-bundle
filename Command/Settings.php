@@ -30,6 +30,9 @@ final readonly class Settings
     /** @var array<string, bool> */
     public array $defaults;
 
+    /** @var array<string, string> */
+    public array $options;
+
     /** @var array<string, array<string, mixed>> */
     public array $presets;
 
@@ -55,6 +58,12 @@ final readonly class Settings
             $defaults[(string) $brick] = (bool) $enabled;
         }
         $this->defaults = $defaults;
+
+        $options = [];
+        foreach ((array) ($config['options'] ?? []) as $name => $value) {
+            $options[(string) $name] = \is_scalar($value) ? (string) $value : '';
+        }
+        $this->options = $options;
 
         $presets = [];
         foreach ((array) ($config['presets'] ?? []) as $name => $definition) {

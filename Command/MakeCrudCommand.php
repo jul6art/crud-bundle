@@ -13,6 +13,7 @@ use Jul6Art\CrudBundle\Generation\Plan;
 use Jul6Art\CrudBundle\Generation\PlanEntry;
 use Jul6Art\CrudBundle\Generation\Planner;
 use Jul6Art\CrudBundle\Generation\Renderer;
+use Jul6Art\CrudBundle\Generation\ResourceProbe;
 use Jul6Art\CrudBundle\Generation\Writer;
 use Jul6Art\CrudBundle\Model\EntityModel;
 use Jul6Art\CrudBundle\Model\EntityReader;
@@ -56,6 +57,7 @@ final class MakeCrudCommand extends Command
         private readonly array $enabledLocales = [],
         private readonly string $defaultLocale = 'en',
         private readonly ?string $group = null,
+        private readonly ?object $resources = null,
     ) {
         $this->settings = new Settings($config, $projectDir);
         parent::__construct();
@@ -128,6 +130,7 @@ final class MakeCrudCommand extends Command
                 new Renderer(),
                 new OutputValidator($this->twig),
                 models: new ModelCatalog($this->registry instanceof ManagerRegistry ? new EntityReader($this->registry) : null),
+                resources: new ResourceProbe($this->resources),
             )->plan($context);
         } catch (CrudException $exception) {
             $io->error($exception->getMessage());
@@ -200,7 +203,7 @@ final class MakeCrudCommand extends Command
             $tenant = null;
         }
 
-        $options = $preset->options;
+        $options = [...$preset->options, ...$this->settings->options];
         $options['route_prefix'] = $this->string($input, 'route-prefix') ?? $this->settings->routePrefix ?? ($options['route_prefix'] ?? '');
         $options['tenant'] = $tenant ?? '';
         $options['autocomplete'] = $this->list($input, 'autocomplete');

@@ -8,6 +8,9 @@ extends: common
 description: The in-house back office — datatables over API Platform, ACL permissions, admin-bundle screens
 options:
     route_prefix: /admin
+    # The catalogue the permission codes are added to and read from: a project that keeps it
+    # elsewhere says so in `crud.options`.
+    permission_codes: '{root}\Security\PermissionCodes'
 
 bricks:
     # The ACL permission codes decide here; a voter is only for a rule a code cannot say (a row of
@@ -20,7 +23,7 @@ bricks:
         description: The permission codes of the entity, added to the catalogue
         additions:
             - kind: constant
-              class: '{root}\Security\PermissionCodes'
+              class: '{option.permission_codes}'
               constants:
                   '{ENTITY}_READ': '{entity_snake}:read'
                   '{ENTITY}_CREATE': '{entity_snake}:create'
@@ -42,6 +45,7 @@ bricks:
             - kind: attribute
               class: entity
               template: backoffice/api_resource.tpl.php
+              unless_resource: true
 
     serializer:
         group: api

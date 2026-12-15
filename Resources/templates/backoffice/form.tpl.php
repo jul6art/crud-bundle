@@ -41,7 +41,7 @@ foreach ($entity->editableFields() as $field) {
         case 'enum':
             $type = 'Symfony\\Component\\Form\\Extension\\Core\\Type\\EnumType';
             $opts[] = "'class' => ".$field->targetShort().'::class';
-            $opts[] = "'choice_label' => static fn (".$field->targetShort().' $case): string => \''.$entity->snake.'.'.$str->asSnakeCase($field->name).".'.\$case->value";
+            $opts[] = "'choice_label' => static fn (".$field->targetShort().' $case): string => \''.$entity->snake.'.enum.'.$str->asSnakeCase($field->name).".'.\$case->value";
             $types[] = (string) $field->enum;
             break;
         case 'relation':

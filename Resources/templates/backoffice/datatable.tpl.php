@@ -10,7 +10,7 @@ declare(strict_types=1);
 
 namespace <?= $namespace ?>;
 
-<?= $uses->of($root.'\\Security\\PermissionCodes', 'Jul6Art\AclBundle\Contract\AclUserInterface', 'Jul6Art\AclBundle\Security\PermissionDecisionService', 'Jul6Art\DatatableBundle\DataTable\AbstractDataTableConfigProvider', 'Symfony\Contracts\Translation\TranslatorInterface', ...array_map(static fn ($field): string => (string) $field->enum, $enums)) ?>
+<?= $uses->of($codes['fqcn'], 'Jul6Art\AclBundle\Contract\AclUserInterface', 'Jul6Art\AclBundle\Security\PermissionDecisionService', 'Jul6Art\DatatableBundle\DataTable\AbstractDataTableConfigProvider', 'Symfony\Contracts\Translation\TranslatorInterface', ...array_map(static fn ($field): string => (string) $field->enum, $enums)) ?>
 
 /**
  * What the <?= $entity->short ?> table shows, filters and offers.
@@ -79,7 +79,7 @@ final class <?= $class_name ?> extends AbstractDataTableConfigProvider
             ], '<?= $domain ?>'),
 <?php else: ?>
             $this->staticFilter('<?= $field->name ?>', '<?= $field->name ?>', '<?= $domain ?>.field.<?= $str->asSnakeCase($field->name) ?>', array_map(
-                fn (<?= $field->targetShort() ?> $case): array => ['value' => $case->value, 'label' => $this->t('<?= $domain ?>.<?= $str->asSnakeCase($field->name) ?>.'.$case->value, '<?= $domain ?>')],
+                fn (<?= $field->targetShort() ?> $case): array => ['value' => $case->value, 'label' => $this->t('<?= $domain ?>.enum.<?= $str->asSnakeCase($field->name) ?>.'.$case->value, '<?= $domain ?>')],
                 <?= $field->targetShort() ?>::cases(),
             ), '<?= $domain ?>'),
 <?php endif; ?>
@@ -100,15 +100,15 @@ final class <?= $class_name ?> extends AbstractDataTableConfigProvider
     {
         $actions = [];
 
-        if ($this->permissions->isGranted($actor, PermissionCodes::<?= $entity->upper ?>_READ)) {
+        if ($this->permissions->isGranted($actor, <?= $codes['short'] ?>::<?= $entity->upper ?>_READ)) {
             $actions[] = $this->linkAction('show', '<?= $route['path'] ?>/{id}', 'eye', 'action.show');
         }
 
-        if ($this->permissions->isGranted($actor, PermissionCodes::<?= $entity->upper ?>_UPDATE)) {
+        if ($this->permissions->isGranted($actor, <?= $codes['short'] ?>::<?= $entity->upper ?>_UPDATE)) {
             $actions[] = $this->linkAction('edit', '<?= $route['path'] ?>/{id}/edit', 'pencil', 'action.edit');
         }
 
-        if ($this->permissions->isGranted($actor, PermissionCodes::<?= $entity->upper ?>_DELETE)) {
+        if ($this->permissions->isGranted($actor, <?= $codes['short'] ?>::<?= $entity->upper ?>_DELETE)) {
             $actions[] = $this->bulkDeleteAction('<?= $route['path'] ?>/{id}/delete', '<?= $route['path'] ?>/bulk-delete');
         }
 

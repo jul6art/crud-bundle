@@ -65,6 +65,10 @@ class Contact
     #[ORM\Column(length: 20, enumType: ContactStatus::class)]
     private ContactStatus $status = ContactStatus::Lead;
 
+    /** Named like a key of the translation file: its labels must not collide with it. */
+    #[ORM\Column(length: 20, nullable: true, enumType: ContactStatus::class)]
+    private ?ContactStatus $action = null;
+
     #[ORM\ManyToOne]
     #[ORM\JoinColumn(nullable: false)]
     private Company $company;
@@ -240,6 +244,18 @@ class Contact
     public function setStatus(ContactStatus $status): static
     {
         $this->status = $status;
+
+        return $this;
+    }
+
+    public function getAction(): ?ContactStatus
+    {
+        return $this->action;
+    }
+
+    public function setAction(?ContactStatus $action): static
+    {
+        $this->action = $action;
 
         return $this;
     }

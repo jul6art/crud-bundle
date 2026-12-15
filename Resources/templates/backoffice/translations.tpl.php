@@ -49,9 +49,13 @@ $enums = array_filter($entity->fields, static fn ($field): bool => 'enum' === $f
 <?php foreach ($entity->fields as $field): ?>
         <?= $str->asSnakeCase($field->name) ?>: <?= $q($str->asHumanWords($field->name)) ?><?= "\n" ?>
 <?php endforeach; ?>
+<?php if ([] !== $enums): ?>
+    # Under `enum:`, never beside the keys above: a field named `action` or `list` would collide.
+    enum:
 <?php foreach ($enums as $field): ?>
-    <?= $str->asSnakeCase($field->name) ?>:
+        <?= $str->asSnakeCase($field->name) ?>:
 <?php foreach (($field->enum)::cases() as $case): ?>
-        <?= $q((string) ($case->value ?? $case->name)) ?>: <?= $q($str->asHumanWords((string) ($case->value ?? $case->name))) ?><?= "\n" ?>
+            <?= $q((string) ($case->value ?? $case->name)) ?>: <?= $q($str->asHumanWords((string) ($case->value ?? $case->name))) ?><?= "\n" ?>
 <?php endforeach; ?>
 <?php endforeach; ?>
+<?php endif; ?>

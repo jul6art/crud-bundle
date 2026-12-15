@@ -3,7 +3,7 @@ $d = $entity->snake;
 $r = $route['name'];
 $v = $entity->var;
 $title = $v.'.'.$entity->display();
-$codes = str_replace('\\', '\\\\', $root).'\\\\Security\\\\PermissionCodes';
+$twigCodes = $codes['twig'];
 $value = static fn ($field): string => $display->value($field, $v, $d);
 $shown = $display->shown($entity->fields, $entity->identifier);
 ?>
@@ -32,12 +32,12 @@ $shown = $display->shown($entity->fields, $entity->identifier);
             {% block record_title %}{{ <?= $title ?> }}{% endblock %}
 
             {% block record_actions %}
-                {% if is_granted(constant('<?= $codes ?>::<?= $entity->upper ?>_UPDATE')) %}
+                {% if is_granted(constant('<?= $twigCodes ?>::<?= $entity->upper ?>_UPDATE')) %}
                     <a href="{{ path('<?= $r ?>_edit', {id: <?= $v ?>.<?= $entity->identifier ?>}) }}" class="btn-secondary">
                         <i class="fa-solid fa-pen-to-square"></i> {{ 'action.edit'|trans({}, 'messages') }}
                     </a>
                 {% endif %}
-                {% if is_granted(constant('<?= $codes ?>::<?= $entity->upper ?>_DELETE')) %}
+                {% if is_granted(constant('<?= $twigCodes ?>::<?= $entity->upper ?>_DELETE')) %}
                     <form method="post" action="{{ path('<?= $r ?>_delete', {id: <?= $v ?>.<?= $entity->identifier ?>}) }}"
                           data-controller="ui--modal"
                           data-action="submit->ui--modal#intercept"

@@ -140,6 +140,9 @@ What it guarantees
   does not read stops the whole run: no file is half-generated.
 - **The project's style.** The PHP files written go through the project's own Rector and
   php-cs-fixer (`fix_style: true`).
+- **No resource published twice.** Before adding an `#[ApiResource]`, the command asks API Platform
+  whether the entity is exposed already — by an attribute, YAML, XML or a resource of its own — and
+  leaves it as it is if so, saying which routes and filters the screens expect.
 - **The mapping read back.** A `NOT NULL` column without `NotBlank` or `NotNull`, a `length` without
   `Length(max:)`, a choice rendered as a native `<select>` where the mode expects Select2: each is
   signalled.
@@ -210,6 +213,7 @@ when@dev:
         locales: []             # empty: framework.enabled_locales
         templates_dir: crud/templates
         fix_style: true         # the project's Rector and php-cs-fixer on the files written
+        options: {}             # laid over the preset's: {permission_codes: 'App\Core\Security\PermissionCodes'}
         defaults: {}            # {manager: true}: bricks on or off by default in this project
         presets: {}             # your own presets
 ```

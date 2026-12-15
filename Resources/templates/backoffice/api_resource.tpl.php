@@ -5,7 +5,7 @@ $searchable = array_map(static fn ($field): string => $field->name, $entity->sea
 $booleans = array_filter($listed, static fn ($field): bool => 'boolean' === $field->kind);
 $enums = array_filter($listed, static fn ($field): bool => 'enum' === $field->kind);
 $dates = $entity->dateFields();
-$permission = $root.'\\Security\\PermissionCodes';
+$permission = $codes['fqcn'];
 $list = static fn (array $names): string => "['".implode("', '", $names)."']";
 ?>
 <?= $uses->of(
@@ -24,8 +24,8 @@ $list = static fn (array $names): string => "['".implode("', '", $names)."']";
 
 #[ApiResource(
     operations: [
-        new GetCollection(security: "is_granted('".PermissionCodes::<?= $entity->upper ?>_READ."')"),
-        new Get(security: "is_granted('".PermissionCodes::<?= $entity->upper ?>_READ."')"),
+        new GetCollection(security: "is_granted('".<?= $codes['short'] ?>::<?= $entity->upper ?>_READ."')"),
+        new Get(security: "is_granted('".<?= $codes['short'] ?>::<?= $entity->upper ?>_READ."')"),
     ],
     normalizationContext: ['groups' => ['<?= $entity->snake ?>:list']],
     order: ['<?= $entity->identifier ?>' => 'DESC'],
