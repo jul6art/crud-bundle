@@ -137,6 +137,15 @@ bricks:
               class: entity
               template: backoffice/mercure_attribute.tpl.php
 
+    datatable_guards:
+        group: tests
+        requires: [datatable]
+        description: The line that puts the table under the skeleton's sort and date guards
+        additions:
+            - kind: snippet
+              template: backoffice/datatable_guards.tpl.php
+              label: tests/DataTable/SortFieldMappingTest.php, DateRangeFilterMappingTest.php
+
     controller_test:
         group: tests
         template: backoffice/controller_test.tpl.php
