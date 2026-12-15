@@ -27,6 +27,7 @@
     },
     "require-dev": {
         "doctrine/doctrine-bundle": "^3.4",
+        "doctrine/doctrine-fixtures-bundle": "^4.0",
         "friendsofphp/php-cs-fixer": "^3.95",
         "phpstan/extension-installer": "^1.4.3",
         "phpstan/phpstan": "^2.3.4",

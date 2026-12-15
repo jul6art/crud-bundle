@@ -5,6 +5,11 @@ $tenant = $entity->tenant();
 $voter = $bricks->has('voter') || $classes->has('voter');
 $factory = $classes->has('factory');
 $unique = array_values(array_filter($entity->uniqueFields(), static fn ($field): bool => \in_array($field->kind, ['string', 'email', 'url', 'phone'], true)));
+// The tenant is read from the account through its own typed getter when the account class has one.
+$userClass = $paths->className((string) ($options['user_class'] ?? '{root}\\Entity\\User'));
+$userShort = substr($userClass, (int) strrpos('\\'.$userClass, '\\'));
+$tenantGetter = null !== $tenant && method_exists($userClass, 'get'.ucfirst($tenant->name)) ? 'get'.ucfirst($tenant->name) : null;
+$tenantNullable = null !== $tenantGetter && (new \ReflectionMethod($userClass, $tenantGetter)->getReturnType()?->allowsNull() ?? true);
 echo "<?php\n";
 ?>
 
@@ -32,6 +37,7 @@ namespace <?= $namespace ?>;
     'Symfony\Component\HttpFoundation\Response',
     'Symfony\Component\Routing\Attribute\Route',
     'Symfony\Component\Security\Http\Attribute\CurrentUser',
+    null !== $tenantGetter ? $userClass : null,
     'Symfony\Component\Security\Http\Attribute\IsGranted',
 ) ?>
 
@@ -80,10 +86,19 @@ final class <?= $class_name ?> extends AbstractController
 
     #[Route('/new', name: 'new', methods: ['GET', 'POST'])]
     #[IsGranted(<?= $codes['short'] ?>::<?= $entity->upper ?>_CREATE)]
-    public function new(Request $request<?= null !== $tenant ? ', #[CurrentUser] AclUserInterface $actor' : '' ?>): Response
+    public function new(Request $request<?= null !== $tenantGetter ? ', #[CurrentUser] '.$userShort.' $actor' : (null !== $tenant ? ', #[CurrentUser] AclUserInterface $actor' : '') ?>): Response
     {
         $<?= $entity->var ?> = <?= $factory ? $classes->short('factory').'::create()' : 'new '.$entity->short.'()' ?>;
-<?php if (null !== $tenant): ?>
+<?php if (null !== $tenantGetter && $tenantNullable): ?>
+        // The tenant comes from the account, never from the request.
+        $<?= $tenant->name ?> = $actor-><?= $tenantGetter ?>();
+        if (null !== $<?= $tenant->name ?>) {
+            $<?= $entity->var ?>->set<?= ucfirst($tenant->name) ?>($<?= $tenant->name ?>);
+        }
+<?php elseif (null !== $tenantGetter): ?>
+        // The tenant comes from the account, never from the request.
+        $<?= $entity->var ?>->set<?= ucfirst($tenant->name) ?>($actor-><?= $tenantGetter ?>());
+<?php elseif (null !== $tenant): ?>
         // The tenant comes from the account, never from the request.
         if (method_exists($actor, 'get<?= ucfirst($tenant->name) ?>')) {
             $<?= $entity->var ?>->set<?= ucfirst($tenant->name) ?>($actor->get<?= ucfirst($tenant->name) ?>());

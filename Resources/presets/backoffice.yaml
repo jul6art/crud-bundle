@@ -11,6 +11,8 @@ options:
     # The catalogue the permission codes are added to and read from: a project that keeps it
     # elsewhere says so in `crud.options`.
     permission_codes: '{root}\Security\PermissionCodes'
+    # The account the generated tests sign in with.
+    user_class: '{root}\Entity\User'
 
 bricks:
     # The ACL permission codes decide here; a voter is only for a rule a code cannot say (a row of

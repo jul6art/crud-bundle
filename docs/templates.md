@@ -97,6 +97,7 @@ run:
 | --- | --- | --- | --- |
 | `test_database` | all | `{root}\Tests\Support\TestDatabase` | the project's reset of its test database: the generated tests call its `reset($entityManager)` when the class exists, and lay the schema through SchemaTool otherwise |
 | `permission_codes` | backoffice | `{root}\Security\PermissionCodes` | the class the new codes are added to |
+| `user_class` | backoffice | `{root}\Entity\User` | the account the generated tests sign in with, built with the setters it has |
 
 ```yaml
 when@dev:
@@ -104,7 +105,12 @@ when@dev:
         mode: backoffice
         options:
             permission_codes: 'App\Core\Security\PermissionCodes'
+            user_class: 'App\Modules\User\Entity\User'
 ```
+
+With a tenant (`crud.tenant`), the rows the fixtures write take one of the tenants the project's own
+fixtures loaded, and the generated tests put every row they build, and the account they sign in
+with, in one tenant of their own: a tenant filter would hide the rows otherwise.
 
 Path placeholders
 -----------------

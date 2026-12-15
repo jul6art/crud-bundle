@@ -13,8 +13,14 @@ final class ModelCatalog
     /** @var array<string, EntityModel> */
     private array $models = [];
 
-    public function __construct(private readonly ?EntityReader $reader = null)
-    {
+    /**
+     * @param string|null $tenant the relation to the tenant: read on the related entities too, so that
+     *                            their own tenant is the test's, not a row to build
+     */
+    public function __construct(
+        private readonly ?EntityReader $reader = null,
+        private readonly ?string $tenant = null,
+    ) {
     }
 
     /**
@@ -26,6 +32,6 @@ final class ModelCatalog
             return null;
         }
 
-        return $this->models[$class] ??= $this->reader->read($class);
+        return $this->models[$class] ??= $this->reader->read($class, $this->tenant);
     }
 }

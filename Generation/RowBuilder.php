@@ -17,9 +17,14 @@ use Random\Randomizer;
  * `create<Entity>(int $variant = 1)` sets every required field the entity has a setter for, with
  * the values the fixtures draw ({@see SampleValues::drawn()}, seeded by the variant: two variants,
  * two distinct rows, so unique columns hold), and builds the required relations the same way, one
- * level deep. A row it cannot build — a required field without setter or sample, a required
- * relation whose target requires one more — makes {@see self::canBuild()} false, and the templates
- * leave out the tests that need one rather than write a test that cannot pass.
+ * level deep.
+ *
+ * The tenant is the exception: every row of a test belongs to ONE tenant, `tenant()`, created once —
+ * the one the signed-in account is given too, or a tenant filter would hide the rows from it.
+ *
+ * A row it cannot build — a required field without setter or sample, a required relation whose
+ * target requires one more — makes {@see self::canBuild()} false, and the templates leave out the
+ * tests that need one rather than write a test that cannot pass.
  */
 final readonly class RowBuilder
 {
@@ -31,13 +36,18 @@ final readonly class RowBuilder
 
     public function canBuild(EntityModel $entity, int $depth = 0): bool
     {
-        foreach ($entity->editableFields() as $field) {
-            if (!$field->isRequired() || 'boolean' === $field->kind) {
-                continue;
-            }
-
+        foreach ($this->required($entity, true) as $field) {
             if (null === $entity->setter($field)) {
                 return false;
+            }
+
+            if ($field->tenant) {
+                $tenant = $this->tenantModel($entity);
+                if (!$tenant instanceof EntityModel || !$this->canBuild($tenant, 1)) {
+                    return false;
+                }
+
+                continue;
             }
 
             if ($field->isRelation()) {
@@ -58,19 +68,34 @@ final readonly class RowBuilder
     }
 
     /**
-     * @return list<EntityModel> the entity, then the targets of its required relations
+     * The model of the tenant the entity belongs to, when it has one.
+     */
+    public function tenantModel(EntityModel $entity): ?EntityModel
+    {
+        $tenant = $entity->tenant();
+
+        return !$tenant instanceof FieldModel || null === $tenant->target ? null : $this->models->of($tenant->target);
+    }
+
+    /**
+     * @return list<EntityModel> the entity, the targets of its required relations, and its tenant
      */
     public function models(EntityModel $entity): array
     {
         $models = [$entity];
 
-        foreach ($entity->editableFields() as $field) {
-            if ($field->isRelation() && $field->isRequired() && null !== $field->target) {
+        foreach ($this->required($entity, false) as $field) {
+            if ($field->isRelation() && null !== $field->target) {
                 $target = $this->models->of($field->target);
                 if ($target instanceof EntityModel && !\in_array($target, $models, true)) {
                     $models[] = $target;
                 }
             }
+        }
+
+        $tenant = $this->tenantModel($entity);
+        if ($tenant instanceof EntityModel && !\in_array($tenant, $models, true)) {
+            $models[] = $tenant;
         }
 
         return $models;
@@ -85,7 +110,7 @@ final readonly class RowBuilder
 
         foreach ($this->models($entity) as $model) {
             $classes[] = $model->class;
-            foreach ($this->required($model) as $field) {
+            foreach ($this->required($model, true) as $field) {
                 if (null !== $field->enum) {
                     $classes[] = $field->enum;
                 }
@@ -99,22 +124,45 @@ final readonly class RowBuilder
     }
 
     /**
-     * The source of the `create<Entity>()` helpers of the entity and its required relations.
+     * The source of the `create<Entity>()` helpers of the entity, its required relations and its
+     * tenant, and of `tenant()` when it has one.
      */
     public function methods(EntityModel $entity): string
     {
-        return implode("\n", array_map($this->method(...), $this->models($entity)));
+        $methods = array_map(fn (EntityModel $model): string => $this->method($model, $entity), $this->models($entity));
+
+        $tenant = $this->tenantModel($entity);
+        if ($tenant instanceof EntityModel) {
+            array_unshift($methods, implode("\n", [
+                '',
+                \sprintf('    private ?%s $tenant = null;', $tenant->short),
+                '',
+                '    /**',
+                '     * The tenant of every row of this test, and of the signed-in account.',
+                '     */',
+                \sprintf('    private function tenant(): %s', $tenant->short),
+                '    {',
+                \sprintf('        return $this->tenant ??= $this->create%s();', $tenant->short),
+                '    }',
+            ]));
+        }
+
+        return implode("\n", $methods);
     }
 
-    private function method(EntityModel $model): string
+    private function method(EntityModel $model, EntityModel $entity): string
     {
         $var = '$'.$model->var;
+        $tenant = $this->tenantModel($entity);
         $sets = [];
-        foreach ($this->required($model) as $field) {
+        foreach ($this->required($model, true) as $field) {
             $setter = (string) $model->setter($field);
-            $value = $field->isRelation()
-                ? \sprintf('$this->create%s($variant)', $field->targetShort())
-                : (string) $this->samples->drawn($field, $model->short);
+            $value = match (true) {
+                // The tenant of a row, or of a row it relates to: the test's own.
+                $field->tenant, $tenant instanceof EntityModel && $field->target === $tenant->class && $model->class !== $tenant->class => '$this->tenant()',
+                $field->isRelation() => \sprintf('$this->create%s($variant)', $field->targetShort()),
+                default => (string) $this->samples->drawn($field, $model->short),
+            };
 
             $sets[] = \sprintf('        %s->%s(%s);', $var, $setter, $value);
         }
@@ -143,13 +191,22 @@ final readonly class RowBuilder
     }
 
     /**
-     * @return list<FieldModel> the fields a row cannot be saved without
+     * The fields a row cannot be saved without: the required editable fields, and the tenant.
+     *
+     * @return list<FieldModel>
      */
-    private function required(EntityModel $model): array
+    private function required(EntityModel $model, bool $withTenant): array
     {
-        return array_values(array_filter(
+        $fields = array_values(array_filter(
             $model->editableFields(),
             static fn (FieldModel $field): bool => $field->isRequired() && 'boolean' !== $field->kind && null !== $model->setter($field),
         ));
+
+        $tenant = $model->tenant();
+        if ($withTenant && $tenant instanceof FieldModel && $tenant->isRequired() && null !== $model->setter($tenant)) {
+            $fields[] = $tenant;
+        }
+
+        return $fields;
     }
 }

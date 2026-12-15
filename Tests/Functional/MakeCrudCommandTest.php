@@ -7,6 +7,7 @@ namespace Jul6Art\CrudBundle\Tests\Functional;
 use Doctrine\Persistence\ManagerRegistry;
 use Jul6Art\CrudBundle\Command\MakeCrudCommand;
 use Jul6Art\CrudBundle\Generation\Planner;
+use Jul6Art\CrudBundle\Tests\Fixtures\Account\Member;
 use Jul6Art\CrudBundle\Tests\Fixtures\Entity\Company;
 use Jul6Art\CrudBundle\Tests\Fixtures\Entity\Contact;
 use Jul6Art\CrudBundle\Tests\Fixtures\Support\TestDatabase;
@@ -158,6 +159,31 @@ final class MakeCrudCommandTest extends AbstractFunctionalTestCase
 
         self::assertSame($before, $this->sandbox->read('fixtures/Entity/Contact.php'));
         self::assertStringContainsString('already exposed by API Platform', $tester->getDisplay());
+    }
+
+    /**
+     * cereezer and superp: every row belongs to an organization, a required column no form writes.
+     * The fixtures set it from the loaded rows, the test rows and the signed-in account share ONE
+     * tenant, and the account is built with the setters its own class has.
+     */
+    public function testARequiredTenantIsSetByTheFixturesTheTestsAndTheAccount(): void
+    {
+        $tester = $this->command(['mode' => 'backoffice', 'tenant' => 'company', 'options' => ['user_class' => Member::class]]);
+
+        self::assertSame(Command::SUCCESS, $tester->execute(['entity' => 'Contact'], ['interactive' => false]), $tester->getDisplay());
+
+        self::assertStringContainsString('$contact->setCompany($companyChoices[', $this->sandbox->read('src/DataFixtures/ContactFixtures.php'));
+
+        $test = $this->sandbox->read('tests/Controller/Admin/ContactControllerTest.php');
+        self::assertStringContainsString('private function tenant(): Company', $test);
+        self::assertStringContainsString('$contact->setCompany($this->tenant());', $test);
+        self::assertStringContainsString('$user->setCompany($this->tenant());', $test, 'The account belongs to the tenant of the rows.');
+        self::assertStringContainsString('$user = new Member();', $test);
+        self::assertStringNotContainsString('setFirstName', $test, 'Only the setters the account class has.');
+
+        $controller = $this->sandbox->read('src/Controller/Admin/ContactController.php');
+        self::assertStringContainsString('#[CurrentUser] Member $actor', $controller);
+        self::assertStringContainsString('$company = $actor->getCompany();', $controller);
     }
 
     /**

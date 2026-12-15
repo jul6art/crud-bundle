@@ -22,7 +22,17 @@ $guardedNames = array_map(static fn ($field): string => $field->name, $guarded);
 $submittable = array_values(array_filter($entity->editableFields(), static fn ($field): bool => null !== $entity->setter($field) && !$field->isCollection));
 $scalar = array_values(array_filter($submittable, static fn ($field): bool => \in_array($field->kind, ['string', 'email', 'url', 'phone', 'text'], true)));
 $edited = $scalar[0] ?? null;
-$user = $root.'\\Entity\\User';
+$user = $paths->className((string) ($options['user_class'] ?? '{root}\\Entity\\User'));
+$tenant = $entity->tenant();
+// The account is built with the setters its class has: a project's User is not the skeleton's.
+$accountSetters = array_filter([
+    'setEmail' => "uniqid('crud', false).'@example.test'",
+    'setFirstName' => "'Ada'",
+    'setLastName' => "'Lovelace'",
+    'setRoles' => "['ROLE_ADMIN']",
+    'setIsActive' => 'true',
+], static fn (string $value, string $method): bool => method_exists($user, $method), \ARRAY_FILTER_USE_BOTH);
+$accountTenant = null !== $tenant && $canBuild && method_exists($user, 'set'.ucfirst($tenant->name)) ? 'set'.ucfirst($tenant->name) : null;
 $values = implode(' ', array_filter(array_map(static fn ($field): ?string => $samples->submitted($field, $entity->short, 2), $submittable)));
 echo "<?php\n";
 ?>
@@ -248,12 +258,14 @@ final class <?= $class_name ?> extends WebTestCase
         $schemaTool->createSchema($metadata);
 <?php endif; ?>
 
-        $user = new User()
-            ->setEmail(uniqid('crud', false).'@example.test')
-            ->setFirstName('Ada')
-            ->setLastName('Lovelace')
-            ->setRoles(['ROLE_ADMIN'])
-            ->setIsActive(true);
+        $user = new <?= substr($user, (int) strrpos('\\'.$user, '\\')) ?>();
+<?php foreach ($accountSetters as $method => $value): ?>
+        $user-><?= $method ?>(<?= $value ?>);
+<?php endforeach; ?>
+<?php if (null !== $accountTenant): ?>
+        // The account belongs to the tenant of the test's rows: a tenant filter would hide them otherwise.
+        $user-><?= $accountTenant ?>($this->tenant());
+<?php endif; ?>
         $user->setPassword(self::getContainer()->get(UserPasswordHasherInterface::class)->hashPassword($user, 'correct-horse-battery'));
         $entityManager->persist($user);
         $entityManager->flush();

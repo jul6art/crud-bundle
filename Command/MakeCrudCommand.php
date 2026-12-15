@@ -129,7 +129,7 @@ final class MakeCrudCommand extends Command
                 $this->settings->templates(),
                 new Renderer(),
                 new OutputValidator($this->twig),
-                models: new ModelCatalog($this->registry instanceof ManagerRegistry ? new EntityReader($this->registry) : null),
+                models: new ModelCatalog($this->registry instanceof ManagerRegistry ? new EntityReader($this->registry) : null, $context->entity->tenant()?->name),
                 resources: new ResourceProbe($this->resources),
             )->plan($context);
         } catch (CrudException $exception) {
