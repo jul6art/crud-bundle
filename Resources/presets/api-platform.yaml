@@ -1,0 +1,35 @@
+# The declarative API (API Platform): the entity is the resource, every operation names an
+# attribute of its voter — never a role — and the tests sign in with a JWT.
+extends: common
+description: API Platform — every operation decided by the entity's voter, JSON-LD, JWT
+options:
+    route_prefix: /api
+
+bricks:
+    api_resource:
+        group: api
+        requires: [voter]
+        description: The five operations and the filters, each operation naming its voter attribute
+        additions:
+            - kind: attribute
+              class: entity
+              template: api-platform/api_resource.tpl.php
+
+    serializer:
+        group: api
+        template: api-platform/serializer.tpl.php
+        target: config/serializer/{entity_snake}.yaml
+        description: What a reader gets (read), what a writer sends (write)
+
+    api_test:
+        group: tests
+        template: api-platform/api_test.tpl.php
+        target: tests/{module}/Api/{Entity}ApiTest.php
+        requires: [voter]
+        description: Each operation without a token, refused to a plain account, granted to its role
+
+    http:
+        group: api
+        template: api-platform/http.tpl.php
+        target: request/{entity_kebab}.http
+        description: The requests of the IDE's HTTP client

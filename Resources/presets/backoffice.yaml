@@ -1,0 +1,145 @@
+# The in-house back office (admin-bundle, datatable-bundle, acl-bundle): the list is a datatable
+# reading an API Platform collection, every route is guarded by an ACL permission code.
+#
+# The five surfaces of a list are here, or the table breaks without saying so: the provider
+# (datatable), the API resource and its filters (api_resource), the controller action passing the
+# three configurations, the template with `_csrf` inside the <table>, a POST route per row action.
+extends: common
+description: The in-house back office — datatables over API Platform, ACL permissions, admin-bundle screens
+options:
+    route_prefix: /admin
+
+bricks:
+    # The ACL permission codes decide here; a voter is only for a rule a code cannot say (a row of
+    # another tenant, the account of a super administrator).
+    voter:
+        enabled: false
+
+    permissions:
+        group: voter
+        description: The permission codes of the entity, added to the catalogue
+        additions:
+            - kind: constant
+              class: '{root}\Security\PermissionCodes'
+              constants:
+                  '{ENTITY}_READ': '{entity_snake}:read'
+                  '{ENTITY}_CREATE': '{entity_snake}:create'
+                  '{ENTITY}_UPDATE': '{entity_snake}:update'
+                  '{ENTITY}_DELETE': '{entity_snake}:delete'
+
+    role_defaults:
+        group: voter
+        description: Who gets the new codes — a policy, shown to paste
+        additions:
+            - kind: snippet
+              template: backoffice/role_defaults.tpl.php
+              label: src/Security/DefaultRolePermissions.php
+
+    api_resource:
+        group: api
+        description: The collection the datatable reads, and the filters its columns promise
+        additions:
+            - kind: attribute
+              class: entity
+              template: backoffice/api_resource.tpl.php
+
+    serializer:
+        group: api
+        template: backoffice/serializer.tpl.php
+        target: config/serializer/{entity_snake}.yaml
+        description: The fields a row of the list carries
+
+    datatable:
+        group: datatable
+        template: backoffice/datatable.tpl.php
+        target: src/{module}/DataTable/{Entity}DataTableConfigProvider.php
+        requires: [permissions]
+        description: Columns, filters and row actions
+
+    form:
+        group: form
+        template: backoffice/form.tpl.php
+        target: src/{module}/Form/{Entity}Type.php
+        description: ui-bundle types first, every choice a Select2
+
+    controller:
+        group: screens
+        template: backoffice/controller.tpl.php
+        target: src/{module}/Controller/Admin/{Entity}Controller.php
+        requires: [permissions, datatable, form, repository]
+        description: List, create, show, edit, delete, bulk delete — each guarded by its code
+
+    screen_index:
+        group: screens
+        template: backoffice/screen_index.tpl.php
+        target: templates/admin/{entity_snake}/index.html.twig
+        requires: [controller]
+
+    screen_form:
+        group: screens
+        template: backoffice/screen_form.tpl.php
+        target: templates/admin/{entity_snake}/_form.html.twig
+        requires: [controller]
+
+    screen_new:
+        group: screens
+        template: backoffice/screen_new.tpl.php
+        target: templates/admin/{entity_snake}/new.html.twig
+        requires: [screen_form]
+
+    screen_edit:
+        group: screens
+        template: backoffice/screen_edit.tpl.php
+        target: templates/admin/{entity_snake}/edit.html.twig
+        requires: [screen_form]
+
+    screen_show:
+        group: screens
+        template: backoffice/screen_show.tpl.php
+        target: templates/admin/{entity_snake}/show.html.twig
+        requires: [controller]
+
+    navigation:
+        group: screens
+        template: backoffice/navigation.tpl.php
+        target: src/{module}/Navigation/{Entity}Navigation.php
+        requires: [permissions, controller]
+        description: Its menu entry, guarded by the code that opens the list
+
+    translations:
+        group: screens
+        template: backoffice/translations.tpl.php
+        target: translations/{entity_snake}.{locale}.yaml
+        description: The words of its screens, one file per locale
+
+    messages:
+        group: screens
+        description: Its flash messages, appended to the messages catalogue
+        additions:
+            - kind: yaml
+              file: translations/messages.{locale}.yaml
+              template: backoffice/messages.tpl.php
+
+    export:
+        group: screens
+        enabled: false
+        packages: [jul6art/dataflow-bundle]
+        template: backoffice/export.tpl.php
+        target: src/{module}/Service/{Entity}CsvExporter.php
+        description: The CSV export of the list, streamed
+
+    mercure:
+        enabled: false
+        packages: [jul6art/push-bundle]
+        description: Every change published, the open lists refresh
+        additions:
+            - kind: attribute
+              class: entity
+              template: backoffice/mercure_attribute.tpl.php
+
+    controller_test:
+        group: tests
+        template: backoffice/controller_test.tpl.php
+        target: tests/{module}/Controller/Admin/{Entity}ControllerTest.php
+        requires: [controller]
+        description: Each route without an account, without the code, with it

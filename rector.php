@@ -10,7 +10,12 @@ use Rector\Renaming\Rector\Name\RenameClassRector;
 return RectorConfig::configure()
     ->withPaths([
         __DIR__.'/CrudBundle.php',
+        __DIR__.'/Command',
         __DIR__.'/DependencyInjection',
+        __DIR__.'/Exception',
+        __DIR__.'/Generation',
+        __DIR__.'/Model',
+        __DIR__.'/Preset',
         __DIR__.'/Tests',
     ])
     // No argument: the target PHP version is read from the "php" constraint in

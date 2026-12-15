@@ -1,0 +1,91 @@
+# The bricks every mode shares. Abstract: a project names a mode that extends it, never this one.
+#
+# A brick is a template and a target. The target is a path pattern; the class name follows from it
+# through the project's PSR-4 autoload. `enabled: false` makes a brick an option (`--with=…`).
+abstract: true
+description: The bricks every mode shares
+options:
+    route_prefix: /admin
+
+bricks:
+    repository:
+        group: data
+        template: common/repository.tpl.php
+        target: src/{module}/Repository/{Entity}Repository.php
+        description: The repository, when the mapping names none
+
+    manager:
+        group: data
+        enabled: false
+        template: common/manager.tpl.php
+        target: src/{module}/Manager/{Entity}Manager.php
+        requires: [repository]
+        description: The core-bundle manager over the repository
+
+    manager_aware_trait:
+        group: data
+        enabled: false
+        template: common/manager_aware_trait.tpl.php
+        target: src/{module}/Manager/Traits/{Entity}ManagerAwareTrait.php
+        requires: [manager]
+        description: The setter injection of the manager, for services that already use the house traits
+
+    factory:
+        group: data
+        enabled: false
+        template: common/factory.tpl.php
+        target: src/{module}/Factory/{Entity}Factory.php
+        description: The factory a controller creates the entity through
+
+    entity_listener:
+        group: data
+        enabled: false
+        template: common/entity_listener.tpl.php
+        target: src/{module}/EntityListener/{Entity}EntityListener.php
+        requires: [event]
+        description: Doctrine's life cycle turned into the business events
+
+    event:
+        group: data
+        enabled: false
+        template: common/event.tpl.php
+        target: src/{module}/Event/{Entity}Event.php
+        description: The business event of the entity
+
+    event_listener:
+        group: data
+        enabled: false
+        template: common/event_listener.tpl.php
+        target: src/{module}/EventListener/{Entity}EventListener.php
+        requires: [event]
+        description: The listener of that event
+
+    voter:
+        group: voter
+        template: common/voter.tpl.php
+        target: src/{module}/Security/Voter/{Entity}Voter.php
+        description: One attribute per exposed action
+
+    voter_test:
+        group: tests
+        template: common/voter_test.tpl.php
+        target: tests/{module}/Security/Voter/{Entity}VoterTest.php
+        requires: [voter]
+        description: The voter decided both ways
+
+    fixtures:
+        group: fixtures
+        template: common/fixtures.tpl.php
+        target: src/{module}/DataFixtures/{Entity}Fixtures.php
+        packages: [doctrine/doctrine-fixtures-bundle]
+        description: Invented rows, drawn from a seeded generator
+
+    audit:
+        enabled: false
+        packages: [jul6art/audit-bundle]
+        description: Every change of the entity kept by audit-bundle
+        additions:
+            - kind: attribute
+              class: entity
+              template: common/audit_attribute.tpl.php
+              uses: [Jul6Art\AuditBundle\Attribute\Auditable]

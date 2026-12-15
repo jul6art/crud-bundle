@@ -19,6 +19,21 @@ use Symfony\Component\Config\Definition\Processor;
 #[CoversClass(Configuration::class)]
 final class ConfigurationTest extends TestCase
 {
+    private const array DEFAULTS = [
+        'enabled' => true,
+        'mode' => null,
+        'root_namespace' => 'App',
+        'layout' => 'flat',
+        'module_path' => 'Modules/{Module}',
+        'route_prefix' => null,
+        'tenant' => null,
+        'locales' => [],
+        'templates_dir' => 'crud/templates',
+        'fix_style' => true,
+        'defaults' => [],
+        'presets' => [],
+    ];
+
     public function testItsRootNodeIsTheBundleAlias(): void
     {
         self::assertSame('crud', new Configuration()->getConfigTreeBuilder()->buildTree()->getName());
@@ -26,12 +41,12 @@ final class ConfigurationTest extends TestCase
 
     public function testItAppliesItsDefaults(): void
     {
-        self::assertSame(['enabled' => true], $this->process([]));
+        self::assertSame(self::DEFAULTS, $this->process([]));
     }
 
     public function testLaterConfigsOverrideEarlierOnes(): void
     {
-        self::assertSame(['enabled' => true], $this->process([['enabled' => false], ['enabled' => true]]));
+        self::assertSame(self::DEFAULTS, $this->process([['enabled' => false], ['enabled' => true]]));
     }
 
     /**

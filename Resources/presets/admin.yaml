@@ -1,0 +1,37 @@
+# The EasyAdmin back office: the CRUD is EasyAdmin's, its routes have no #[Route] to decorate, so
+# every action names its voter attribute through setPermission() — and the record through
+# setEntityPermission(). EasyAdmin draws its relations with TomSelect, not Select2.
+extends: common
+description: EasyAdmin — a CRUD controller whose every action names its voter attribute
+options:
+    route_prefix: /admin
+    voter_class_subject: 'yes'
+
+bricks:
+    crud_controller:
+        group: screens
+        template: admin/crud_controller.tpl.php
+        target: src/{module}/Controller/Admin/{Entity}CrudController.php
+        requires: [voter]
+        description: Fields read from the mapping, one permission per action
+
+    menu:
+        group: screens
+        requires: [crud_controller]
+        description: Its menu entry, shown to paste in DashboardController::configureMenuItems()
+        additions:
+            - kind: snippet
+              template: admin/menu.tpl.php
+              label: src/Controller/Admin/DashboardController.php
+
+    translations:
+        group: screens
+        template: backoffice/translations.tpl.php
+        target: translations/{entity_snake}.{locale}.yaml
+
+    controller_test:
+        group: tests
+        template: admin/controller_test.tpl.php
+        target: tests/{module}/Controller/Admin/{Entity}CrudControllerTest.php
+        requires: [crud_controller]
+        description: Each page kept from a plain account, opened to an administrator

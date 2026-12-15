@@ -1,0 +1,69 @@
+# The JSON API without API Platform: one invokable controller per action under /api, the body read
+# into a validated DTO (#[MapRequestPayload]), the entity validated again before it is saved, the
+# answer serialized through explicit groups. Every action decided by the entity's voter.
+extends: common
+description: JSON API — invokable controllers, a validated input DTO, explicit serialization groups
+options:
+    route_prefix: /api
+
+bricks:
+    input:
+        group: api
+        template: api/input.tpl.php
+        target: src/{module}/Dto/{Entity}Input.php
+        description: What a client may send, with its constraints
+
+    input_mapper:
+        group: api
+        template: api/input_mapper.tpl.php
+        target: src/{module}/Dto/{Entity}InputMapper.php
+        requires: [input]
+        description: The input written onto the entity, relations resolved
+
+    controller_list:
+        group: api
+        template: api/controller_list.tpl.php
+        target: src/{module}/Controller/{Entity}/List{Entities}Controller.php
+        requires: [voter, repository]
+
+    controller_show:
+        group: api
+        template: api/controller_show.tpl.php
+        target: src/{module}/Controller/{Entity}/Show{Entity}Controller.php
+        requires: [voter]
+
+    controller_create:
+        group: api
+        template: api/controller_create.tpl.php
+        target: src/{module}/Controller/{Entity}/Create{Entity}Controller.php
+        requires: [voter, input_mapper, repository]
+
+    controller_update:
+        group: api
+        template: api/controller_update.tpl.php
+        target: src/{module}/Controller/{Entity}/Update{Entity}Controller.php
+        requires: [voter, input_mapper, repository]
+
+    controller_delete:
+        group: api
+        template: api/controller_delete.tpl.php
+        target: src/{module}/Controller/{Entity}/Delete{Entity}Controller.php
+        requires: [voter, repository]
+
+    serializer:
+        group: api
+        template: api/serializer.tpl.php
+        target: config/serializer/{entity_snake}.yaml
+        description: What a reader gets (read)
+
+    api_test:
+        group: tests
+        template: api/api_test.tpl.php
+        target: tests/{module}/Controller/{Entity}ApiTest.php
+        requires: [controller_list]
+        description: Each action without a token, refused to a plain account when it asks more, granted to its role
+
+    http:
+        group: api
+        template: api-platform/http.tpl.php
+        target: request/{entity_kebab}.http

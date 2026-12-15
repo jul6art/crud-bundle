@@ -5,7 +5,12 @@ parameters:
         max: 80699
     paths:
         - CrudBundle.php
+        - Command
         - DependencyInjection
+        - Exception
+        - Generation
+        - Model
+        - Preset
         - Tests
         - rector.php
     treatPhpDocTypesAsCertain: false

@@ -1,0 +1,170 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Jul6Art\CrudBundle\Tests\Functional;
+
+use Doctrine\Persistence\ManagerRegistry;
+use Jul6Art\CrudBundle\Command\MakeCrudCommand;
+use Jul6Art\CrudBundle\Generation\Planner;
+use Jul6Art\CrudBundle\Tests\Fixtures\Entity\Company;
+use Jul6Art\CrudBundle\Tests\Fixtures\Entity\Contact;
+use Jul6Art\CrudBundle\Tests\Support\Sandbox;
+use PhpParser\ParserFactory;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\DataProvider;
+use Symfony\Bridge\Twig\Extension\TranslationExtension;
+use Symfony\Component\Console\Command\Command;
+use Symfony\Component\Console\Tester\CommandTester;
+use Twig\Environment;
+use Twig\Loader\ArrayLoader;
+use Twig\TwigFilter;
+use Twig\TwigFunction;
+use Twig\TwigTest;
+
+/**
+ * The command end to end, in a sandbox project: every preset of the bundle, every brick switched
+ * on, for an entity holding every kind of field and a required relation. What is written must read
+ * back — the planner refuses otherwise — and a second run writes nothing.
+ *
+ * This proves the templates render valid code for any mapping. That the code passes a project's
+ * gate is proven elsewhere: the bundle's README says how (a project generated per mode, `make qa`).
+ */
+#[CoversClass(MakeCrudCommand::class)]
+#[CoversClass(Planner::class)]
+final class MakeCrudCommandTest extends AbstractFunctionalTestCase
+{
+    private Sandbox $sandbox;
+
+    #[\Override]
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->sandbox = new Sandbox();
+    }
+
+    #[\Override]
+    protected function tearDown(): void
+    {
+        $this->sandbox->remove();
+        parent::tearDown();
+    }
+
+    #[DataProvider('modes')]
+    public function testEveryBrickOfAModeRendersCodeThatReadsBack(string $mode): void
+    {
+        $tester = $this->command(['mode' => $mode]);
+        $with = ['manager,factory,event,entity_listener,event_listener,voter,voter_test'.('backoffice' === $mode ? ',export' : '')];
+
+        self::assertSame(Command::SUCCESS, $tester->execute(['entity' => Company::class, '--with' => $with], ['interactive' => false]), $tester->getDisplay());
+        self::assertSame(Command::SUCCESS, $tester->execute(['entity' => Contact::class, '--with' => $with], ['interactive' => false]), $tester->getDisplay());
+
+        $parser = new ParserFactory()->createForNewestSupportedVersion();
+        $files = 0;
+        foreach (new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator($this->sandbox->dir.'/src', \FilesystemIterator::SKIP_DOTS)) as $file) {
+            if ($file instanceof \SplFileInfo && 'php' === $file->getExtension()) {
+                $parser->parse((string) file_get_contents($file->getPathname()));
+                ++$files;
+            }
+        }
+
+        self::assertGreaterThan(3, $files);
+        self::assertStringContainsString('created', $tester->getDisplay());
+    }
+
+    /**
+     * @return iterable<string, array{string}>
+     */
+    public static function modes(): iterable
+    {
+        foreach (['backoffice', 'api-platform', 'web', 'admin', 'api'] as $mode) {
+            yield $mode => [$mode];
+        }
+    }
+
+    public function testASecondRunWritesNothingAndSaysSo(): void
+    {
+        $tester = $this->command(['mode' => 'web']);
+        $tester->execute(['entity' => 'Company'], ['interactive' => false]);
+        $first = $this->sandbox->read('src/Controller/Admin/CompanyController.php');
+
+        $tester->execute(['entity' => 'Company'], ['interactive' => false]);
+
+        self::assertStringContainsString('Nothing to write', $tester->getDisplay());
+        self::assertSame($first, $this->sandbox->read('src/Controller/Admin/CompanyController.php'));
+    }
+
+    public function testADryRunWritesNothing(): void
+    {
+        $tester = $this->command(['mode' => 'backoffice']);
+
+        self::assertSame(Command::SUCCESS, $tester->execute(['entity' => 'Contact', '--dry-run' => true, '--print' => true], ['interactive' => false]));
+        self::assertStringContainsString('Dry run', $tester->getDisplay());
+        self::assertStringContainsString('final class ContactDataTableConfigProvider', $tester->getDisplay(), '--print shows the files.');
+        self::assertFalse($this->sandbox->has('src/DataTable/ContactDataTableConfigProvider.php'));
+    }
+
+    public function testTheAdditionsLandInTheFilesTheyTarget(): void
+    {
+        $tester = $this->command(['mode' => 'backoffice']);
+        $tester->execute(['entity' => 'Contact'], ['interactive' => false]);
+
+        self::assertStringContainsString("public const string CONTACT_READ = 'contact:read';", $this->sandbox->read('src/Security/PermissionCodes.php'));
+        self::assertStringContainsString('#[ApiResource(', $this->sandbox->read('fixtures/Entity/Contact.php'));
+        self::assertStringContainsString("contact.flash.created: 'L''enregistrement a été créé.'", $this->sandbox->read('translations/messages.fr.yaml'));
+        self::assertStringStartsWith('# Les messages.', $this->sandbox->read('translations/messages.fr.yaml'), 'The comments of the catalogue are kept.');
+        self::assertStringContainsString('Snippet to paste', $tester->getDisplay(), 'The role defaults are a policy: shown, not written.');
+    }
+
+    public function testAnUnknownBrickIsRefusedNamingTheBricks(): void
+    {
+        $tester = $this->command(['mode' => 'web']);
+
+        self::assertSame(Command::FAILURE, $tester->execute(['entity' => 'Contact', '--with' => ['nowhere']], ['interactive' => false]));
+        self::assertStringContainsString('no brick or group "nowhere"', $tester->getDisplay());
+    }
+
+    public function testAGroupCommandGeneratesItsGroupOnly(): void
+    {
+        $tester = $this->command(['mode' => 'web'], 'voter');
+        $tester->execute(['entity' => 'Contact'], ['interactive' => false]);
+
+        self::assertTrue($this->sandbox->has('src/Security/Voter/ContactVoter.php'));
+        self::assertFalse($this->sandbox->has('src/Controller/Admin/ContactController.php'));
+    }
+
+    /**
+     * @param array<string, mixed> $config
+     */
+    private function command(array $config, ?string $group = null): CommandTester
+    {
+        $container = $this->boot(withOrm: true);
+        $registry = $container->get('doctrine');
+        self::assertInstanceOf(ManagerRegistry::class, $registry);
+
+        return new CommandTester(new MakeCrudCommand(
+            $registry,
+            $this->twig(),
+            [...$config, 'fix_style' => false],
+            $this->sandbox->dir,
+            ['fr', 'en'],
+            'fr',
+            $group,
+        ));
+    }
+
+    /**
+     * A Twig environment that knows the tags the templates use and accepts any function, filter
+     * or test: the application's own environment knows them all, this one only reads the syntax.
+     */
+    private function twig(): Environment
+    {
+        $twig = new Environment(new ArrayLoader());
+        $twig->addExtension(new TranslationExtension());
+        $twig->registerUndefinedFunctionCallback(static fn (string $name): TwigFunction => new TwigFunction($name, static fn (): null => null));
+        $twig->registerUndefinedFilterCallback(static fn (string $name): TwigFilter => new TwigFilter($name, static fn (): null => null));
+        $twig->registerUndefinedTestCallback(static fn (string $name): TwigTest => new TwigTest($name, static fn (): bool => true));
+
+        return $twig;
+    }
+}

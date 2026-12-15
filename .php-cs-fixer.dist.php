@@ -17,7 +17,12 @@ $finder = new PhpCsFixer\Finder()
     // la racine passent par `append()` juste après.
     ->in(array_values(array_filter(
         [
+            __DIR__.'/Command',
             __DIR__.'/DependencyInjection',
+            __DIR__.'/Exception',
+            __DIR__.'/Generation',
+            __DIR__.'/Model',
+            __DIR__.'/Preset',
             __DIR__.'/Tests',
         ],
         is_dir(...),

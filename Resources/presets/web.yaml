@@ -1,0 +1,87 @@
+# The web application (Twig, Tailwind, AssetMapper): server-rendered screens, each action decided
+# by the entity's voter. No Select2 in this mode until ui-bundle joins it: a choice renders a
+# native <select>, and the plan says so for each one.
+extends: common
+description: Server-rendered screens (Twig, Tailwind), each action decided by the voter
+options:
+    route_prefix: /admin
+    route_name_prefix: app_
+    native_select_unless: jul6art/ui-bundle
+
+bricks:
+    form:
+        group: form
+        template: backoffice/form.tpl.php
+        target: src/{module}/Form/{Entity}Type.php
+        description: Symfony's types, ui-bundle's when it is installed
+
+    controller:
+        group: screens
+        template: web/controller.tpl.php
+        target: src/{module}/Controller/Admin/{Entity}Controller.php
+        requires: [voter, form, repository]
+        description: List (paged), create, show, edit, delete — each decided by the voter
+
+    screen_index:
+        group: screens
+        template: web/screen_index.tpl.php
+        target: templates/admin/{entity_snake}/index.html.twig
+        requires: [controller]
+
+    screen_form:
+        group: screens
+        template: web/screen_form.tpl.php
+        target: templates/admin/{entity_snake}/_form.html.twig
+        requires: [controller]
+
+    screen_delete_form:
+        group: screens
+        template: web/screen_delete_form.tpl.php
+        target: templates/admin/{entity_snake}/_delete_form.html.twig
+        requires: [controller]
+
+    screen_new:
+        group: screens
+        template: web/screen_new.tpl.php
+        target: templates/admin/{entity_snake}/new.html.twig
+        requires: [screen_form]
+
+    screen_edit:
+        group: screens
+        template: web/screen_edit.tpl.php
+        target: templates/admin/{entity_snake}/edit.html.twig
+        requires: [screen_form]
+
+    screen_show:
+        group: screens
+        template: web/screen_show.tpl.php
+        target: templates/admin/{entity_snake}/show.html.twig
+        requires: [screen_delete_form]
+
+    navigation:
+        group: screens
+        requires: [controller]
+        description: Its menu link, shown to paste in the navigation partial
+        additions:
+            - kind: snippet
+              template: web/navigation.tpl.php
+              label: templates/partials/_nav.html.twig
+
+    translations:
+        group: screens
+        template: backoffice/translations.tpl.php
+        target: translations/{entity_snake}.{locale}.yaml
+
+    messages:
+        group: screens
+        additions:
+            - kind: yaml
+              file: translations/messages.{locale}.yaml
+              template: backoffice/messages.tpl.php
+
+    controller_test:
+        group: tests
+        template: web/controller_test.tpl.php
+        target: tests/{module}/Controller/Admin/{Entity}ControllerTest.php
+        requires: [controller]
+        description: Each route without an account, refused to a plain account when it asks more, granted to its role
