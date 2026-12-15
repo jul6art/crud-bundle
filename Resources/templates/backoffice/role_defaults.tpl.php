@@ -1,4 +1,5 @@
-// In DefaultRolePermissions::map(), under the role that should hold them:
+<?php $roles = $paths->className((string) $options['role_defaults']); $short = substr($roles, (int) strrpos('\\'.$roles, '\\')); ?>
+// In <?= $short ?>::map(), under the role that should hold them:
 <?= $codes['short'] ?>::<?= $entity->upper ?>_READ,
 <?= $codes['short'] ?>::<?= $entity->upper ?>_CREATE,
 <?= $codes['short'] ?>::<?= $entity->upper ?>_UPDATE,

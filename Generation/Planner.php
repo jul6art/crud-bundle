@@ -188,7 +188,7 @@ final readonly class Planner
     private function addition(Plan $plan, Context $context, PathResolver $paths, ClassMap $classes, Brick $brick, Addition $addition, array &$errors): void
     {
         if ('snippet' === $addition->kind) {
-            $label = null === $addition->label ? $brick->name : $paths->path($addition->label);
+            $label = null === $addition->label ? $brick->name : $this->label($paths, $addition->label);
             $plan->add(new PlanEntry(PlanEntry::SNIPPET, $label, $brick->name, $this->render($context, $paths, $classes, (string) $addition->template, $label, null)));
 
             return;
@@ -305,6 +305,32 @@ final readonly class Planner
         $file = $context->projectDir.'/'.$path;
 
         return is_file($file) ? (string) file_get_contents($file) : null;
+    }
+
+    /**
+     * Where a snippet goes: a path pattern, or `class:<pattern>` for the file of a class, so that the
+     * label follows a class the project keeps elsewhere (superp's DefaultRolePermissions).
+     */
+    private function label(PathResolver $paths, string $label): string
+    {
+        if (!str_starts_with($label, 'class:')) {
+            return $paths->path($label);
+        }
+
+        $class = $paths->className(substr($label, 6));
+        if (class_exists($class)) {
+            $file = new \ReflectionClass($class)->getFileName();
+            $root = $paths->projectDir();
+            if (\is_string($file) && str_starts_with($file, $root.'/')) {
+                return substr($file, \strlen($root) + 1);
+            }
+        }
+
+        try {
+            return $paths->pathForClass($class);
+        } catch (CrudException) {
+            return $class;
+        }
     }
 
     private function targetClass(Context $context, PathResolver $paths, ClassMap $classes, string $target): string

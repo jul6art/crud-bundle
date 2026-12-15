@@ -23,6 +23,11 @@ final class PathResolver
     {
     }
 
+    public function projectDir(): string
+    {
+        return $this->context->projectDir;
+    }
+
     /**
      * @return array<string, string> placeholder => value
      */
@@ -49,10 +54,17 @@ final class PathResolver
             '{locale}' => $locale ?? '',
         ];
 
-        // Every scalar option of the preset, `{option.permission_codes}`, itself made concrete.
-        foreach ($this->context->options as $name => $value) {
-            if (\is_scalar($value)) {
-                $placeholders['{option.'.$name.'}'] = strtr((string) $value, $placeholders);
+        // Every scalar option of the preset, `{option.permission_codes}`, itself made concrete — twice, so
+        // that an option may name another — and, for a class, its namespace: `{option.permission_codes.namespace}`.
+        $options = array_filter($this->context->options, \is_scalar(...));
+        for ($pass = 0; $pass < 2; ++$pass) {
+            foreach ($options as $name => $value) {
+                $concrete = strtr((string) $value, $placeholders);
+                $placeholders['{option.'.$name.'}'] = $concrete;
+                $position = strrpos($concrete, '\\');
+                if (false !== $position) {
+                    $placeholders['{option.'.$name.'.namespace}'] = substr($concrete, 0, $position);
+                }
             }
         }
 

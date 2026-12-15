@@ -224,6 +224,19 @@ final class MakeCrudCommandTest extends AbstractFunctionalTestCase
         }
     }
 
+    /**
+     * The role snippet points where the project keeps its table of roles: next to its codes.
+     */
+    public function testTheRoleSnippetFollowsThePermissionCodes(): void
+    {
+        new Filesystem()->dumpFile($this->sandbox->dir.'/src/Access/Codes.php', "<?php\n\nnamespace App\\Access;\n\nfinal class Codes\n{\n}\n");
+        $tester = $this->command(['mode' => 'backoffice', 'options' => ['permission_codes' => '{root}\\Access\\Codes']]);
+        $tester->execute(['entity' => 'Contact', '--dry-run' => true], ['interactive' => false]);
+
+        self::assertStringContainsString('Snippet to paste · src/Access/DefaultRolePermissions.php', $tester->getDisplay());
+        self::assertStringContainsString('In DefaultRolePermissions::map()', $tester->getDisplay());
+    }
+
     public function testAnUnknownBrickIsRefusedNamingTheBricks(): void
     {
         $tester = $this->command(['mode' => 'web']);

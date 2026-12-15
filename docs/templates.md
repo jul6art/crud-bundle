@@ -97,6 +97,7 @@ run:
 | --- | --- | --- | --- |
 | `test_database` | all | `{root}\Tests\Support\TestDatabase` | the project's reset of its test database: the generated tests call its `reset($entityManager)` when the class exists, and lay the schema through SchemaTool otherwise |
 | `permission_codes` | backoffice | `{root}\Security\PermissionCodes` | the class the new codes are added to |
+| `role_defaults` | backoffice | `{option.permission_codes.namespace}\DefaultRolePermissions` | the table of roles the role snippet is shown for |
 | `user_class` | backoffice | `{root}\Entity\User` | the account the generated tests sign in with, built with the setters it has |
 
 ```yaml
@@ -128,7 +129,8 @@ Path placeholders
 | `{route_prefix}` | `/admin`, or `--route-prefix` |
 | `{locale}` | each locale in turn: the brick writes one file per locale |
 | `{root}` | the root namespace (`App`), in class names |
-| `{option.NAME}` | an option of the preset, itself made concrete: `{option.permission_codes}` |
+| `{option.NAME}` | an option of the preset, itself made concrete: `{option.permission_codes}`; an option may name another |
+| `{option.NAME.namespace}` | the namespace of an option that names a class: `App\Core\Security` |
 
 A PHP target needs no namespace: it follows from the path through the PSR-4 roots of the project's
 `composer.json` (`autoload` and `autoload-dev`). A PHP target outside every root is refused — a
@@ -170,7 +172,7 @@ have been added.
 | `trait` | `class`, `name` | uses a trait |
 | `interface` | `class`, `name` | implements an interface |
 | `yaml` | `file`, `template` | appends the keys the template renders to a YAML file (`{locale}` allowed), its comments kept; keys there already are compared |
-| `snippet` | `template`, `label` | renders the template and shows it to paste, under `label` |
+| `snippet` | `template`, `label` | renders the template and shows it to paste, under `label`: a path pattern, or `class:<pattern>` for the file the class lives in |
 
 `class` is `entity`, `brick:<name>` (the class a brick writes, in this run or before), or a class
 name pattern such as `{option.permission_codes}`. Names and values take the path placeholders.

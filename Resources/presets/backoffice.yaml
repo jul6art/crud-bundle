@@ -11,6 +11,8 @@ options:
     # The catalogue the permission codes are added to and read from: a project that keeps it
     # elsewhere says so in `crud.options`.
     permission_codes: '{root}\Security\PermissionCodes'
+    # Who holds which code by default: found next to the codes unless the project says otherwise.
+    role_defaults: '{option.permission_codes.namespace}\DefaultRolePermissions'
     # The account the generated tests sign in with.
     user_class: '{root}\Entity\User'
 
@@ -38,7 +40,7 @@ bricks:
         additions:
             - kind: snippet
               template: backoffice/role_defaults.tpl.php
-              label: src/Security/DefaultRolePermissions.php
+              label: 'class:{option.role_defaults}'
 
     api_resource:
         group: api

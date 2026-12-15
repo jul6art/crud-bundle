@@ -213,7 +213,7 @@ when@dev:
         locales: []             # empty: framework.enabled_locales
         templates_dir: crud/templates
         fix_style: true         # the project's Rector and php-cs-fixer on the files written
-        options: {}             # laid over the preset's: test_database, permission_codes, user_class
+        options: {}             # laid over the preset's: test_database, permission_codes, role_defaults, user_class
         defaults: {}            # {manager: true}: bricks on or off by default in this project
         presets: {}             # your own presets
 ```
