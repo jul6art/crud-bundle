@@ -1,0 +1,14 @@
+parameters:
+    level: max
+    phpVersion:
+        min: 80600
+        max: 80699
+    paths:
+        - CrudBundle.php
+        - DependencyInjection
+        - Tests
+        - rector.php
+    treatPhpDocTypesAsCertain: false
+
+    # Le niveau max dès le premier jour, et sans baseline : une brique extraite avec une
+    # baseline arrive avec sa dette déjà tolérée, et personne ne la reprend ensuite.
