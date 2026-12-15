@@ -14,8 +14,8 @@ namespace <?= $namespace ?>;
 <?= $uses->of(
     'Doctrine\ORM\EntityManagerInterface',
     null === $testDatabase ? 'Doctrine\ORM\Tools\SchemaTool' : $testDatabase,
-    'Jul6Art\AuthBundle\Entity\User',
-    'Jul6Art\AuthBundle\Factory\UserFactory',
+    $account->class,
+    $account->factory(),
     'PHPUnit\Framework\Attributes\CoversNothing',
     'Symfony\Bundle\FrameworkBundle\KernelBrowser',
     'Symfony\Bundle\FrameworkBundle\Test\WebTestCase',
@@ -41,7 +41,7 @@ final class <?= $class_name ?> extends WebTestCase
 
     public function testAPlainAccountIsKeptOut(): void
     {
-        $client = $this->signIn(User::ROLE_USER);
+        $client = $this->signIn(<?= $account->role('USER') ?>);
         $client->request('GET', $this->url('index'));
 
         self::assertResponseStatusCodeSame(403);
@@ -49,7 +49,7 @@ final class <?= $class_name ?> extends WebTestCase
 
     public function testAnAdministratorOpensTheListAndTheCreation(): void
     {
-        $client = $this->signIn(User::ROLE_ADMIN);
+        $client = $this->signIn(<?= $account->role('ADMIN') ?>);
 
         $client->request('GET', $this->url('index'));
         self::assertResponseIsSuccessful();
@@ -61,7 +61,7 @@ final class <?= $class_name ?> extends WebTestCase
 
     public function testAnAdministratorOpensARecordAndItsEdition(): void
     {
-        $client = $this->signIn(User::ROLE_ADMIN);
+        $client = $this->signIn(<?= $account->role('ADMIN') ?>);
         $id = $this->create<?= $entity->short ?>()->get<?= ucfirst($entity->identifier) ?>();
 
         $client->request('GET', $this->url('detail', ['entityId' => $id]));
@@ -100,7 +100,7 @@ final class <?= $class_name ?> extends WebTestCase
         $schemaTool->createSchema($metadata);
 <?php endif; ?>
 
-        $user = UserFactory::create()->setEmail(uniqid('crud', false).'@example.test')->setRoles([$role]);
+<?= $account->create('$user', "uniqid('crud', false).'@example.test'", '[$role]', $account->tenantSetter($entity, $canBuild)) ?>
         $user->setPassword(self::getContainer()->get(UserPasswordHasherInterface::class)->hashPassword($user, 'correct-horse-battery'));
         $entityManager->persist($user);
         $entityManager->flush();

@@ -187,6 +187,37 @@ final class MakeCrudCommandTest extends AbstractFunctionalTestCase
     }
 
     /**
+     * devinthecode signs in with its own account, App\\Modules\\Account\\Entity\\User, in api-platform mode:
+     * every mode builds the account of `user_class` with the setters it has, and names its roles as the
+     * class does. auth-bundle's User, the default, keeps its UserFactory.
+     */
+    public function testEveryModeSignsInWithTheProjectsAccount(): void
+    {
+        foreach (['api-platform' => 'tests/Api/ContactApiTest.php', 'web' => 'tests/Controller/Admin/ContactControllerTest.php', 'admin' => 'tests/Controller/Admin/ContactCrudControllerTest.php', 'api' => 'tests/Controller/ContactApiTest.php'] as $mode => $file) {
+            $this->sandbox->remove();
+            $this->sandbox = new Sandbox();
+            $tester = $this->command(['mode' => $mode, 'options' => ['user_class' => Member::class]]);
+            self::assertSame(Command::SUCCESS, $tester->execute(['entity' => 'Contact'], ['interactive' => false]), $tester->getDisplay());
+
+            $test = $this->sandbox->read($file);
+            self::assertStringContainsString('$user = new Member();', $test, $mode);
+            self::assertStringContainsString('$user->setRoles([$role]);', $test, $mode);
+            self::assertStringContainsString("signIn('ROLE_", $test, $mode.': Member has no role constants.');
+            self::assertStringNotContainsString('UserFactory', $test, $mode);
+            self::assertStringNotContainsString('setFirstName', $test, $mode);
+
+            $this->sandbox->remove();
+            $this->sandbox = new Sandbox();
+            $tester = $this->command(['mode' => $mode]);
+            $tester->execute(['entity' => 'Contact'], ['interactive' => false]);
+            $test = $this->sandbox->read($file);
+            self::assertStringContainsString('$user = UserFactory::create()->setEmail(', $test, $mode);
+            self::assertStringContainsString('signIn(User::ROLE_', $test, $mode);
+            self::assertStringContainsString('use Jul6Art\\AuthBundle\\Factory\\UserFactory;', $test, $mode);
+        }
+    }
+
+    /**
      * cereezer: dropSchema() leaves the tables it cannot match on a persistent database, and the next
      * createSchema() fails on « table already exists ».
      */

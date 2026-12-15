@@ -49,8 +49,8 @@ namespace <?= $namespace ?>;
 <?= $uses->of(
     'Doctrine\ORM\EntityManagerInterface',
     null === $testDatabase ? 'Doctrine\ORM\Tools\SchemaTool' : $testDatabase,
-    'Jul6Art\AuthBundle\Entity\User',
-    'Jul6Art\AuthBundle\Factory\UserFactory',
+    $account->class,
+    $account->factory(),
     'PHPUnit\Framework\Attributes\CoversNothing',
     'Symfony\Bundle\FrameworkBundle\KernelBrowser',
     'Symfony\Bundle\FrameworkBundle\Test\WebTestCase',
@@ -81,7 +81,7 @@ final class <?= $class_name ?> extends WebTestCase
      */
     public function testAnAdministratorReadsTheList(): void
     {
-        $client = $this->signIn(User::ROLE_ADMIN);
+        $client = $this->signIn(<?= $account->role('ADMIN') ?>);
         $client->request('GET', '<?= $path ?>');
 
         self::assertResponseIsSuccessful();
@@ -89,7 +89,7 @@ final class <?= $class_name ?> extends WebTestCase
 
     public function testAPlainAccountCannotCreate(): void
     {
-        $client = $this->signIn(User::ROLE_USER);
+        $client = $this->signIn(<?= $account->role('USER') ?>);
         $client->request('GET', '<?= $path ?>/new');
 
         self::assertResponseStatusCodeSame(403);
@@ -98,7 +98,7 @@ final class <?= $class_name ?> extends WebTestCase
 
     public function testACreationIsSaved(): void
     {
-        $client = $this->signIn(User::ROLE_ADMIN);
+        $client = $this->signIn(<?= $account->role('ADMIN') ?>);
 <?php foreach ($submittable as $field): if ($field->isRelation() && $field->isRequired()): ?>
         $<?= $field->name ?> = $this->create<?= $field->targetShort() ?>(7);
 <?php endif; endforeach; ?>
@@ -117,7 +117,7 @@ final class <?= $class_name ?> extends WebTestCase
 
     public function testABlankRequiredFieldIsRefusedAndSaysWhy(): void
     {
-        $client = $this->signIn(User::ROLE_ADMIN);
+        $client = $this->signIn(<?= $account->role('ADMIN') ?>);
 <?php foreach ($submittable as $field): if ($field->isRelation() && $field->isRequired()): ?>
         $<?= $field->name ?> = $this->create<?= $field->targetShort() ?>(7);
 <?php endif; endforeach; ?>
@@ -136,7 +136,7 @@ final class <?= $class_name ?> extends WebTestCase
 
     public function testAnAdministratorReadsARecord(): void
     {
-        $client = $this->signIn(User::ROLE_ADMIN);
+        $client = $this->signIn(<?= $account->role('ADMIN') ?>);
         $client->request('GET', '<?= $path ?>/'.$this->create<?= $entity->short ?>()->get<?= ucfirst($entity->identifier) ?>());
 
         self::assertResponseIsSuccessful();
@@ -144,7 +144,7 @@ final class <?= $class_name ?> extends WebTestCase
 
     public function testAPlainAccountCannotEdit(): void
     {
-        $client = $this->signIn(User::ROLE_USER);
+        $client = $this->signIn(<?= $account->role('USER') ?>);
         $client->request('GET', '<?= $path ?>/'.$this->create<?= $entity->short ?>()->get<?= ucfirst($entity->identifier) ?>().'/edit');
 
         self::assertResponseStatusCodeSame(403);
@@ -153,7 +153,7 @@ final class <?= $class_name ?> extends WebTestCase
 
     public function testAnEditionIsSaved(): void
     {
-        $client = $this->signIn(User::ROLE_ADMIN);
+        $client = $this->signIn(<?= $account->role('ADMIN') ?>);
         $id = $this->create<?= $entity->short ?>()->get<?= ucfirst($entity->identifier) ?>();
 
         $crawler = $client->request('GET', '<?= $path ?>/'.$id.'/edit');
@@ -172,7 +172,7 @@ final class <?= $class_name ?> extends WebTestCase
 
     public function testADeletionNeedsItsToken(): void
     {
-        $client = $this->signIn(User::ROLE_ADMIN);
+        $client = $this->signIn(<?= $account->role('ADMIN') ?>);
         $id = $this->create<?= $entity->short ?>()->get<?= ucfirst($entity->identifier) ?>();
 
         $client->request('POST', '<?= $path ?>/'.$id.'/delete', ['_token' => 'forged']);
@@ -206,7 +206,7 @@ final class <?= $class_name ?> extends WebTestCase
         $schemaTool->createSchema($metadata);
 <?php endif; ?>
 
-        $user = UserFactory::create()->setEmail(uniqid('crud', false).'@example.test')->setRoles([$role]);
+<?= $account->create('$user', "uniqid('crud', false).'@example.test'", '[$role]', $account->tenantSetter($entity, $canBuild)) ?>
         $user->setPassword(self::getContainer()->get(UserPasswordHasherInterface::class)->hashPassword($user, 'correct-horse-battery'));
         $entityManager->persist($user);
         $entityManager->flush();

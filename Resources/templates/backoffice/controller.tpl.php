@@ -6,8 +6,8 @@ $voter = $bricks->has('voter') || $classes->has('voter');
 $factory = $classes->has('factory');
 $unique = array_values(array_filter($entity->uniqueFields(), static fn ($field): bool => \in_array($field->kind, ['string', 'email', 'url', 'phone'], true)));
 // The tenant is read from the account through its own typed getter when the account class has one.
-$userClass = $paths->className((string) ($options['user_class'] ?? '{root}\\Entity\\User'));
-$userShort = substr($userClass, (int) strrpos('\\'.$userClass, '\\'));
+$userClass = $account->class;
+$userShort = $account->short;
 $tenantGetter = null !== $tenant && method_exists($userClass, 'get'.ucfirst($tenant->name)) ? 'get'.ucfirst($tenant->name) : null;
 $tenantNullable = null !== $tenantGetter && (new \ReflectionMethod($userClass, $tenantGetter)->getReturnType()?->allowsNull() ?? true);
 echo "<?php\n";

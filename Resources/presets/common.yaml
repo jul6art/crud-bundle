@@ -9,6 +9,9 @@ options:
     # The project's reset of its test database (`::reset($entityManager)`), used by the generated tests when
     # the class exists; SchemaTool lays the schema otherwise.
     test_database: '{root}\Tests\Support\TestDatabase'
+    # The account the generated tests sign in with: auth-bundle's, built through its UserFactory; any
+    # other class is built with the setters it has.
+    user_class: 'Jul6Art\AuthBundle\Entity\User'
 
 bricks:
     repository:

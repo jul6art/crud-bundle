@@ -98,7 +98,7 @@ run:
 | `test_database` | all | `{root}\Tests\Support\TestDatabase` | the project's reset of its test database: the generated tests call its `reset($entityManager)` when the class exists, and lay the schema through SchemaTool otherwise |
 | `permission_codes` | backoffice | `{root}\Security\PermissionCodes` | the class the new codes are added to |
 | `role_defaults` | backoffice | `{option.permission_codes.namespace}\DefaultRolePermissions` | the table of roles the role snippet is shown for |
-| `user_class` | backoffice | `{root}\Entity\User` | the account the generated tests sign in with, built with the setters it has |
+| `user_class` | all | `Jul6Art\AuthBundle\Entity\User`; backoffice: `{root}\Entity\User` | the account the generated tests sign in with: auth-bundle's through its UserFactory, any other class with the setters it has |
 
 ```yaml
 when@dev:
@@ -154,7 +154,8 @@ What a template receives
 | `$str` | naming: `asClassName()`, `asCamelCase()`, `asSnakeCase()`, `asKebabCase()`, `asConstant()`, `pluralize()`, `singularize()`, `asHumanWords()` |
 | `$samples` | invented values as PHP code: `drawn($field, $label)` for fixtures (`$random`, `$i`), `fixed()`, `submitted()` (a form), `json()` (an API body) |
 | `$display` | how a field reads in Twig: `value($field, 'row', 'domain')`, `shown($fields, $identifier)` |
-| `$rows` | test helpers that build a row: `canBuild($entity)`, `methods($entity)`, `classes($entity)` |
+| `$rows` | test helpers that build a row: `canBuild($entity)`, `methods($entity)`, `classes($entity)`, `tenantModel($entity)` |
+| `$account` | the account the tests sign in with (`user_class`): `class`, `short`, `factory()`, `role('admin')` (`User::ROLE_ADMIN` or `'ROLE_ADMIN'`), `tenantSetter($entity, $canBuild)`, `create('$user', $email, $roles, $tenantSetter)` |
 | `$models` | other entities' models: `$models->of(Company::class)` |
 | `$mode`, `$module`, `$root`, `$locale`, `$locales`, `$target` | the preset's name, the module, the root namespace, the locale of a per-locale file, every locale, the path written |
 
