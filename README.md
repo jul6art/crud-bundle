@@ -170,6 +170,20 @@ SQLite already.
 The bundle's own suite renders every brick of every preset for such an entity and parses the
 result (`Tests/Functional/MakeCrudCommandTest.php`).
 
+Coding agents
+-------------
+
+The bundle carries a skill, `generate-crud`: it tells an agent to read the plan with `--dry-run --print` first, to paste
+the snippets, and to correct the template rather than the generated file. In a project that has
+[Symfony AI Mate](https://symfony.com/doc/current/ai/components/mate.html), one command installs it for Claude Code and the
+agents that read `.agents/skills`:
+
+```shell
+vendor/bin/mate discover && vendor/bin/mate skills:install
+```
+
+Without Mate, copy `vendor/jul6art/crud-bundle/Resources/skills/generate-crud` into `.claude/skills/`.
+
 Your own templates and layouts
 ------------------------------
 
